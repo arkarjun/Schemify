@@ -22,11 +22,16 @@ No server, no build step, no install: it's a single HTML file.
    data is loaded without reopening the modal. A **Next** button confirms you're done and moves
    to the map, rather than the modal disappearing on its own the moment data loads.
 2. **Style & layers** — Its icon lives on the left rail alongside Data/Shape/Help, but the panel
-   itself opens on the right, out of the way of the map. Customize each layer: line color, width,
-   dash pattern, and opacity; junction/station dot visibility, radius, and shape; layer draw
-   order; and canvas background. Import a QGIS `.qml` layer style to bring in color/width/dash
-   from an existing QGIS project, or import/export Schemify's own style as a JSON preset (an info
-   icon next to those buttons explains the file format).
+   itself opens on the right, out of the way of the map. Each layer row shows its color, visibility,
+   and (for lines/polygons) opacity inline, so common adjustments don't require expanding it;
+   expand for line width, dash pattern, fill opacity (with a quick Transparent toggle for
+   outline-only rendering), junction/station dot visibility/radius/shape, layer draw order, and
+   canvas background. Colors open a small in-page picker (preset swatches, a hex field, and the
+   OS/browser picker as a fallback for exact values) instead of jumping straight to a native color
+   dialog. Import a QGIS `.qml` layer style to bring in color/width/dash from an existing QGIS
+   project, or import/export Schemify's own style as a JSON preset (an info icon next to those
+   buttons explains the file format). Cmd/Ctrl+Z and Cmd/Ctrl+Y undo/redo style, label, shape, and
+   layer-order edits.
 3. **Label / text styling** — Per layer: bold/italic/underline, a QGIS-style buffer (halo) with
    configurable width and color, text color, and a font picker across five categories
    (Sans-serif/Serif/Script/Display/Monospace). Each is led by an open-source font with native
@@ -77,7 +82,10 @@ install.
   floating disconnected beside it — useful for raw route-level data where two routes on the same
   street weren't digitized as sharing coordinates. Leave at 0% for already-clean data (like the
   built-in city feeds); higher values trade some risk of merging two genuinely distinct nearby
-  stations for a connected, less messy graph.
+  stations for a connected, less messy graph. A **Diagnostics** badge on the schematic panel's
+  header shows up whenever this control actually changes something — how many node clusters were
+  merged, how many stops got snapped onto a line, and how many of those landed close enough to the
+  tolerance ceiling to be worth a second look; click it for the breakdown.
 - **Straighten:** edge angles are snapped to the nearest allowed direction (45° or 90°
   increments), then node positions are relaxed iteratively so edges align to their snapped
   angles while staying connected.
@@ -87,19 +95,23 @@ install.
   fixed offset. In dense networks, use the **Show/Hide all station labels** buttons in the Layers panel
   to toggle every point layer's label at once rather than opening each station individually.
 
-This is a fast heuristic, not a constraint solver — degree-2 paths (typical roads/lines) snap
-cleanly, but busy junctions with 3+ connections can land a few degrees off-grid since not every
-angle constraint can be satisfied at once. A future version may explore a proper optimization-based
-layout for those cases.
+This is a fast heuristic, not a constraint solver. Edges are snapped to the nearest allowed angle
+independently at first, which can leave two edges at the same busy junction wanting the same
+direction — a dedicated pass then reassigns the colliding edges at any junction with 3+ connections
+to the nearest still-free angle slot before positions are relaxed, so junctions land on consistent,
+non-overlapping angles in the common case. It's still a local heuristic rather than a global
+optimizer, so a junction with more connections than available angle slots (e.g. 5+ lines meeting
+under 90° snapping, which only has 4 directions) can't fully resolve and may still land a touch
+off-grid. A future version may explore a proper optimization-based layout for those cases.
 
-**Known limitation — routes sharing a corridor still overlap.** Schemify can now merge nearby
-stops/vertices from independently-digitized routes and snap standalone stations onto a nearby line
-(the Cross-route merge tolerance control above), so raw route-level data doesn't have to already be
-a perfectly resolved graph. What it still doesn't do: detect when multiple routes share the same
-physical corridor and draw them as bundled, offset parallel lines. Right now, two routes on the same
-street render as one overlapping line rather than visibly-distinct parallel ones — meaningfully
-harder than the merging/snapping above, and still on the roadmap. (Feedback from a working transit
-cartographer, July 2026.)
+**Routes sharing a corridor** no longer have to render as one overlapping line. Schemify merges
+nearby stops/vertices from independently-digitized routes and snaps standalone stations onto a
+nearby line (the Cross-route merge tolerance control above), and an opt-in **Bundle shared
+corridors** Shape checkbox (off by default) draws each route sharing an edge as its own offset
+parallel line instead, spaced by stroke width so thicker lines get more room. It's a first-cut
+approach — each shared stretch is offset independently rather than through a full curve-smoothed
+bundling solver, so a bend where a bundle's line-up changes can show a small kink rather than a
+smooth curve. (Feedback from a working transit cartographer, July 2026.)
 
 ## Status / roadmap
 
@@ -130,14 +142,33 @@ cartographer, July 2026.)
 - [x] Topology inference from raw route data: opt-in tolerance-based merging of nearby
       stops/vertices, plus snapping standalone stations onto a nearby line instead of leaving
       them floating disconnected
-- [ ] Optimization-based (non-heuristic) angle solving for complex junctions
+- [x] Undo/redo (Cmd/Ctrl+Z, Cmd/Ctrl+Y) for style, label, shape, and layer-order edits
+- [x] Custom in-page color picker (preset swatches + hex, closes on outside click or Escape) in
+      place of the native color input, with the OS/browser picker still available as a fallback
+      for exact values
+- [x] Quick "Transparent" toggle next to a polygon layer's fill opacity slider
+- [x] Compact layer rows: color, visibility, and opacity adjustable inline without expanding
+- [x] Diagnostics badge on the schematic panel: surfaces how many nodes were merged or stops
+      snapped by the Cross-route merge tolerance control, and flags merges landing close to the
+      tolerance ceiling, without opening a separate panel
+- [x] Section-level error isolation: a rendering fault in one layer's style panel or in the
+      schematic pipeline falls back to an inline message instead of taking the rest of the app down
+- [x] Junction angle-quality pass: reassigns colliding edge angles at 3+-connection junctions to
+      the nearest free angle slot before positions are relaxed, instead of leaving each edge's
+      angle chosen independently
+- [x] Route bundling (opt-in): shared corridors render as offset parallel lines, one lane per
+      route, spaced by stroke width, instead of one overlapping line
+- [ ] Full optimization-based (non-heuristic) angle solving, for junctions with more connections
+      than available angle slots
+- [ ] Curve-smoothed route bundling through junctions (current version offsets each shared segment
+      independently, which can show a small kink where a bundle's line-up changes)
+- [ ] Segment-length equalization: the solver currently only enforces a minimum edge length, not
+      even spacing between stations
 - [ ] Saving/loading full map projects (data + style together)
 - [ ] Broader city coverage for the network-fetch picker (currently ~45 curated cities; paste
       any direct GeoJSON URL to fetch others)
-- [ ] Route bundling: detect segments shared by multiple routes and draw them as offset parallel
-      lines instead of overlapping ones
-- [ ] Topology diagnostics panel: flag structurally-suspicious merges (very different names, a
-      merge distance near the tolerance ceiling) instead of merging silently
+- [ ] Fuller topology diagnostics: flag structurally-suspicious merges by name similarity, not
+      just merge distance
 
 Issues and PRs welcome.
 
