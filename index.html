@@ -30,27 +30,29 @@
   header p{margin:2px 0 0; font-size:12.5px; color:var(--muted);}
   .layout{flex:1; min-height:0; min-width:0; display:flex; gap:0; padding:16px; align-items:stretch; overflow-x:auto;}
   .iconrail{
-    flex-shrink:0; width:52px; display:flex; flex-direction:column; align-items:center; gap:6px;
-    padding:2px 0; margin-right:12px; position:sticky; left:0; z-index:10;
+    flex-shrink:0; width:52px; display:flex; flex-direction:column; align-items:center; gap:8px;
+    padding:2px 0; margin-right:12px; position:sticky; left:0; top:0; z-index:10;
   }
   .railBtn{
-    width:44px; height:44px; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    border-radius:9px; position:relative; font-size:17px; padding:0; gap:1px;
+    width:44px; min-height:76px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:16px; position:relative; font-size:17px; padding:9px 0 10px; gap:7px;
+  }
+  /* Label reads bottom-to-top (270deg / -90deg from horizontal, 0deg = horizontal
+     text): vertical-rl's own default already rotates Latin glyphs 90deg, so an
+     added 180deg flip lands it at the requested 270deg with the first character
+     at the bottom. The icon is rotated the same way and drawn after the label
+     in markup so it sits at that same bottom edge, right where the text starts. */
+  .railBtn .railIcon{line-height:1; display:inline-block; transform:rotate(270deg);}
+  .railBtn .railLabel{
+    writing-mode:vertical-rl; transform:rotate(180deg); line-height:1; font-size:10.5px; font-weight:600;
+    letter-spacing:.03em; text-transform:uppercase; color:var(--muted);
   }
   .railBtn.active{background:var(--accent); border-color:var(--accent); color:#0b1020; font-weight:600;}
-  .railBtn[data-tip]{position:relative;}
-  .railBtn[data-tip]::after{
-    content:attr(data-tip); position:absolute; left:calc(100% + 10px); top:50%; transform:translateY(-50%);
-    background:#0b1020; color:var(--text); border:1px solid var(--border); border-radius:6px;
-    padding:5px 9px; font-size:11.5px; font-weight:400; white-space:nowrap; pointer-events:none;
-    opacity:0; visibility:hidden; transition:opacity .12s ease; z-index:60; box-shadow:0 4px 14px rgba(0,0,0,.4);
-  }
-  .railBtn[data-tip]:hover::after{opacity:1; visibility:visible;}
+  .railBtn.active .railLabel{color:#0b1020;}
   .drawer{
     flex-shrink:0; width:0; overflow:hidden; transition:width .2s ease; margin-right:0;
   }
   .drawer.open{width:320px; margin-right:16px;}
-  .drawer.drawerRight.open{margin-right:0; margin-left:16px;}
   .drawerInner{
     width:320px; height:100%; display:flex; flex-direction:column; gap:14px;
     overflow-y:auto; padding-right:2px;
@@ -160,7 +162,23 @@
   .helpbox b{color:var(--text);}
   details summary{cursor:pointer; font-size:12px; color:var(--accent); user-select:none;}
   .footer-note{font-size:11px; color:var(--muted); padding:0 2px;}
-  .hint{font-size:10.5px; color:var(--muted); margin:2px 0 0; line-height:1.4;}
+  .hint{display:none; font-size:10.5px; color:var(--muted); margin:2px 0 0; line-height:1.4;}
+  .hint.open{display:block;}
+  .hint.noCollapse{display:block;}
+  .infoBtn{
+    display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+    width:14px; height:14px; border-radius:50%; border:1px solid var(--border);
+    background:var(--panel2); color:var(--muted); font-size:9.5px; font-style:italic;
+    font-family:Georgia,'Times New Roman',serif; padding:0; margin:3px 0 2px; cursor:pointer; line-height:1;
+  }
+  .infoBtn:hover{border-color:var(--accent); color:var(--accent);}
+  .infoBtn[aria-expanded="true"]{background:var(--accent); border-color:var(--accent); color:#0b1020; font-style:normal;}
+  /* Right-align the (i) button on the same line as the option it explains,
+     rather than on a line of its own above the (collapsed) hint text. Which
+     rule applies depends on how that row is laid out: */
+  .infoBtn.infoBtnFlex{margin:0 0 0 auto;} /* already a flex row (.inline-field/.chk-field/.rowbtns/summary) — push to the far right */
+  .infoBtn.infoBtnFloat{float:right; margin:2px 0 2px 6px;} /* plain block label (e.g. Shape sliders' "Label 1.5%" line) — float to the row's right edge */
+  .infoBtn.infoBtnBlock{display:flex; margin:4px 0 4px auto;} /* no recognizable row nearby — still right-align itself as a standalone line */
   .section-label{font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); padding:0 2px;}
   .brand{display:flex; align-items:center; gap:10px;}
   .brand img{height:36px; width:auto; display:block; flex-shrink:0;}
@@ -207,6 +225,7 @@
   .startCol{flex:1; min-width:0; padding-right:4px;}
   .startFooter{flex-shrink:0; display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);}
   .startFooter .hint{margin:0;}
+  .stepIndicator{flex-shrink:0; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:10px;}
   .accCard{padding:6px 14px;}
   .accItem{border-bottom:1px dashed var(--border); padding:10px 0;}
   .accItem:last-child{border-bottom:none;}
@@ -315,9 +334,10 @@
 <div class="modalOverlay" id="startOverlay">
   <div class="modalBox startBox">
     <button class="modalClose" id="closeStart" title="Close" aria-label="Close">&times;</button>
+    <div class="stepIndicator" id="stepIndicator">Step 1 of 2 &middot; Data</div>
 
     <div class="startCols">
-      <div class="startCol">
+      <div class="startCol" id="startStep1">
         <div class="card">
           <h2>Data</h2>
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload a GeoJSON file: click, or press Enter, to choose a file; or drag one here">
@@ -341,18 +361,19 @@
             <input type="text" id="cityInput" list="cityDatalist" placeholder="Search a city, e.g. London, Mumbai...">
             <datalist id="cityDatalist"></datalist>
             <div class="rowbtns"><button id="fetchCityBtn" class="primary">Fetch network</button></div>
-            <div class="hint" style="margin-top:10px;">Or paste a direct GeoJSON URL:</div>
+            <div class="hint noCollapse" style="margin-top:10px;">Or paste a direct GeoJSON URL:</div>
             <div class="rowbtns" style="gap:6px; align-items:center;">
               <input type="text" id="cityUrlInput" placeholder="https://.../city.geojson" style="flex:1; background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:6px 8px; font-size:12px;">
               <button id="fetchUrlBtn">Fetch</button>
             </div>
             <div id="cityFetchStatus" class="status"></div>
-            <div id="cityFetchFallback" class="hint"></div>
+            <div id="cityFetchFallback" class="hint noCollapse"></div>
           </details>
         </div>
       </div>
 
-      <div class="startCol" id="shapeModalSlot">
+      <div class="startCol" id="startStep2" style="display:none;">
+        <div id="shapeModalSlot">
         <div class="card" id="shapeCard">
           <h2>Shape</h2>
           <label class="field" style="margin-top:0;">Angle snapping</label>
@@ -376,16 +397,24 @@
 
           <label class="field">Cross-route merge tolerance <span class="val" id="crossRouteTolVal">0%</span></label>
           <input type="range" id="crossRouteTol" min="0" max="5" step="0.1" value="0">
-          <div class="hint">Merges nearby points from different routes/lines that don't share exact coordinates, and snaps standalone stations onto a nearby line instead of leaving them floating disconnected beside it &mdash; useful when routes/stops were digitized separately. Leave at 0% for already-clean data (like the built-in city feeds); higher values can wrongly merge two genuinely distinct nearby stations.</div>
+          <div class="hint">Merges nearby points from different routes/lines that don't share exact coordinates &mdash; useful when routes were digitized separately. Leave at 0% for already-clean data (like the built-in city feeds); higher values can wrongly merge two genuinely distinct nearby stations. Standalone stations are always snapped onto a nearby line within a small fixed distance regardless of this slider, so they stay attached to their line when it straightens; raising this slider extends that same snap further for stops recorded well off the line.</div>
+
+          <label class="field" style="margin-top:10px;">Merge duplicate routes <span class="val" id="dupRouteTolVal">0 m</span></label>
+          <input type="range" id="dupRouteTol" min="0" max="50" step="1" value="0">
+          <label class="field" style="margin-top:6px;">Match by</label>
+          <select id="dupRouteProp"><option value="">Load data first</option></select>
+          <div class="hint" id="dupRouteHint">Merges two line features into one when they share this property's value and track each other closely enough over their whole length (worst-case gap, in metres, not average) &mdash; fixes the same route being exported twice (GTFS shape variants, OSM route relations split by direction) rather than just visually offsetting it apart. Off (0 m) by default; the more detailed of the two is kept.</div>
 
           <div class="chk-field" style="margin-top:10px;"><input type="checkbox" id="bundleRoutes"><label for="bundleRoutes">Bundle shared corridors</label></div>
           <div class="hint">When two or more routes run the same stretch, draw them as offset parallel lines instead of one overlapping line. Spacing is based on each route's stroke width, so thicker lines get more room.</div>
+        </div>
         </div>
       </div>
     </div>
 
     <div class="startFooter">
-      <div id="startNextHint" class="hint"></div>
+      <div id="startNextHint" class="hint noCollapse"></div>
+      <button id="startBackBtn" style="display:none;">&larr; Back</button>
       <button class="primary" id="startNextBtn">Next &rarr;</button>
     </div>
   </div>
@@ -393,17 +422,21 @@
 
 <div class="layout">
   <div class="iconrail">
-    <button class="railBtn" id="railData" data-tip="Data &amp; shape" aria-label="Data &amp; shape">
-      <span aria-hidden="true">&#8593;</span>
+    <button class="railBtn" id="railData" aria-label="Data &amp; shape">
+      <span class="railLabel">Data</span>
+      <span class="railIcon" aria-hidden="true">&#8593;</span>
     </button>
-    <button class="railBtn" id="railShape" data-sec="shape" data-tip="Shape" aria-label="Shape">
-      <span aria-hidden="true">&#9670;</span>
+    <button class="railBtn" id="railShape" data-sec="shape" aria-label="Shape" aria-pressed="false">
+      <span class="railLabel">Shape</span>
+      <span class="railIcon" aria-hidden="true">&#9670;</span>
     </button>
-    <button class="railBtn" id="railStyle" data-sec="style" data-tip="Style &amp; layers" aria-label="Style &amp; layers">
-      <span aria-hidden="true">&#9998;</span>
+    <button class="railBtn" id="railStyle" data-sec="style" aria-label="Style &amp; layers" aria-pressed="false">
+      <span class="railLabel">Style</span>
+      <span class="railIcon" aria-hidden="true">&#9998;</span>
     </button>
-    <button class="railBtn" id="railHelp" data-sec="help" data-tip="Help" aria-label="Help">
-      <span aria-hidden="true">?</span>
+    <button class="railBtn" id="railHelp" data-sec="help" aria-label="Help" aria-pressed="false">
+      <span class="railLabel">Help</span>
+      <span class="railIcon" aria-hidden="true">?</span>
     </button>
   </div>
 
@@ -411,6 +444,89 @@
     <div class="drawerInner">
       <section data-sec="shape">
         <div id="shapeDrawerSlot"></div>
+      </section>
+
+      <section data-sec="style">
+        <div class="card accCard">
+          <details class="accItem">
+            <summary>Background</summary>
+            <div class="accBody">
+              <div class="inline-field">
+                <label>Canvas color</label>
+                <input type="color" id="bgColor" value="#0c111d">
+              </div>
+              <div class="rowbtns">
+                <button id="themeDark">Dark preset</button>
+                <button id="themeLight">Light preset</button>
+              </div>
+            </div>
+          </details>
+          <details class="accItem">
+            <summary>Style preset</summary>
+            <div class="accBody">
+              <div class="rowbtns">
+                <button id="exportStyle">Export style</button>
+                <button id="importStyleBtn">Import style</button>
+                <button class="iconbtn linklike" id="styleFormatInfo" type="button" title="About the style file format" aria-label="About the style file format">&#9432;</button>
+              </div>
+              <input type="file" id="importStyleInput" accept=".json" style="display:none;">
+              <div id="styleStatus" class="status"></div>
+            </div>
+          </details>
+          <details class="accItem">
+            <summary>Label style</summary>
+            <div class="accBody">
+              <div class="hint" style="margin:0 0 8px;">Applies to every layer that hasn't been switched to a custom label style below (each layer's Label group has a "Custom style for this layer" toggle to opt out).</div>
+              <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+                <div class="rowbtns" id="bulkLabelBtns" style="display:none;">
+                  <button id="toggleAllLabels" type="button" aria-pressed="false">Show all station labels</button>
+                </div>
+                <div class="chk-field" style="margin:0;"><input type="checkbox" id="gLabelRotate" checked><label for="gLabelRotate">Rotate labels along line</label></div>
+              </div>
+              <div class="hint">Rotate angles a label to match the line it's on instead of always drawing it flat, closer to how printed transit maps set station names. Falls back to flat text for labels with no line to follow.</div>
+              <div class="inline-field"><label>Size</label><input type="range" min="4" max="18" step="0.5" value="10.5" id="gLabelSize"></div>
+              <div class="inline-field"><label>Color</label><input type="color" value="#e8ecf7" id="gLabelColor"></div>
+              <div class="inline-field"><label>Style</label>
+                <div class="styleToggleBtns">
+                  <button type="button" id="gBold" title="Bold" aria-label="Bold" aria-pressed="false"><b>B</b></button>
+                  <button type="button" id="gItalic" title="Italic" aria-label="Italic" aria-pressed="false"><i>I</i></button>
+                  <button type="button" id="gUnderline" title="Underline" aria-label="Underline" aria-pressed="false"><u>U</u></button>
+                </div>
+              </div>
+              <div class="inline-field"><label>Font</label>
+                <select id="gFont">
+                  <option value="sans" selected>Sans-serif</option>
+                  <option value="serif">Serif</option>
+                  <option value="script">Script</option>
+                  <option value="display">Display</option>
+                  <option value="mono">Monospace</option>
+                </select>
+              </div>
+              <div class="inline-field"><label>Buffer width</label><input type="range" min="0" max="4" step="0.5" value="0" id="gBufferWidth"></div>
+              <div class="inline-field"><label>Buffer color</label><input type="color" value="#0c111d" id="gBufferColor"></div>
+            </div>
+          </details>
+          <details class="accItem">
+            <summary>Node style</summary>
+            <div class="accBody">
+              <div class="hint" style="margin:0 0 8px;">Applies to every layer that hasn't been switched to a custom size below (each layer's Station/Node style group has a "Custom size for this layer" toggle to opt out). Useful for shrinking markers on dense networks in one place.</div>
+              <div class="inline-field"><label>Node size</label><input type="range" min="2" max="10" step="0.5" value="5" id="gNodeRadius"></div>
+              <div class="chk-field" style="margin-top:10px;"><input type="checkbox" id="bundleJunctions" checked><label for="bundleJunctions">Bundle interchange markers</label></div>
+              <div class="hint">Where two or more lines cross or terminate at the same point, draw one marker split into a colored wedge per line instead of stacking a separate overlapping dot for each.</div>
+              <div class="chk-field" style="margin-top:10px;"><input type="checkbox" id="gMatchLineColor" checked><label for="gMatchLineColor">Match line colour for snapped stations</label></div>
+              <div class="hint">Colors a station marker to match the line it's snapped onto, instead of the station's own layer color — useful when stations were loaded as separate point features and ended up with unrelated colors. Stations that aren't snapped to any line keep their own color.</div>
+            </div>
+          </details>
+          <details class="accItem" open>
+            <summary>Layers</summary>
+            <div class="accBody">
+              <div class="hint" style="margin:0 0 8px;">Click a layer here, or use the Select tool on the map, to select and style it. Select a single stretch between two points to style just that segment. Use the Text tool to click a label directly.</div>
+              <div id="legend">
+                <div class="footer-note">No data loaded yet.</div>
+              </div>
+            </div>
+          </details>
+        </div>
       </section>
 
       <section data-sec="help">
@@ -424,7 +540,7 @@
             then iteratively nudges nodes so edges align to the snapped angles while keeping relative topology.
             At junctions with 3+ connections a perfect fit isn't always possible &mdash; this is a fast heuristic,
             not a full constraint solver, so busy junctions may land a few degrees off-grid.<br><br>
-            Open <b>Style &amp; layers</b> (left rail icon, opens on the right) to recolor, re-weight, and relabel each layer &mdash; or a single segment &mdash; once you're happy with the shape.
+            Open <b>Style &amp; layers</b> (left rail icon) to recolor, re-weight, and relabel each layer &mdash; or a single segment &mdash; once you're happy with the shape.
             Use the floating <b>Pan / Select / Text</b> tools on the schematic panel to switch between panning the map, selecting a layer or segment, and editing a label's text style.
           </div>
         </div>
@@ -434,7 +550,7 @@
 
   <div class="main">
     <div class="tipbanner" id="tipBanner">
-      <span>&#128161; Left rail: Data / Shape / Style &amp; layers / Help &mdash; Style &amp; layers opens on the right. On the schematic panel, use the floating +/&minus; zoom and the Pan / Select / Text tools &mdash; Select to click a line, station, or a stretch between two points; Text to click a label and edit its text style. Toggle &#128279; Sync zoom to move both panels together.</span>
+      <span>&#128161; Left rail: Data / Shape / Style &amp; layers / Help. On the schematic panel, use the floating +/&minus; zoom and the Pan / Select / Text tools &mdash; Select to click a line, station, or a stretch between two points; Text to click a label and edit its text style. Toggle &#128279; Sync zoom to move both panels together.</span>
       <button id="dismissTip" class="iconbtn" title="Dismiss" aria-label="Dismiss tip">&times;</button>
     </div>
     <div class="panels" id="panelsGrid">
@@ -444,7 +560,7 @@
           <div class="phtools">
             <button class="iconbtn" data-panel="orig" data-act="zoomout" title="Zoom out" aria-label="Zoom out (original panel)">&minus;</button>
             <button class="iconbtn" data-panel="orig" data-act="zoomin" title="Zoom in" aria-label="Zoom in (original panel)">&plus;</button>
-            <button class="iconbtn insetOnly" id="insetEyeBtn" title="Hide inset" aria-label="Hide inset">&#128065;</button>
+            <button class="iconbtn insetOnly" id="insetEyeBtn" title="Close inset" aria-label="Close inset">&times;</button>
             <button class="iconbtn insetOnly" id="insetExpandBtn" title="Expand inset to full screen" aria-label="Expand inset to full screen">&#9974;</button>
           </div>
         </div>
@@ -482,76 +598,6 @@
     </div>
   </div>
 
-  <div class="drawer drawerRight" id="drawerRight">
-    <div class="drawerInner">
-      <section data-sec="style">
-        <div class="card accCard">
-          <details class="accItem">
-            <summary>Background</summary>
-            <div class="accBody">
-              <div class="inline-field">
-                <label>Canvas color</label>
-                <input type="color" id="bgColor" value="#0c111d">
-              </div>
-              <div class="rowbtns">
-                <button id="themeDark">Dark preset</button>
-                <button id="themeLight">Light preset</button>
-              </div>
-            </div>
-          </details>
-          <details class="accItem">
-            <summary>Style preset</summary>
-            <div class="accBody">
-              <div class="rowbtns">
-                <button id="exportStyle">Export style</button>
-                <button id="importStyleBtn">Import style</button>
-                <button class="iconbtn linklike" id="styleFormatInfo" type="button" title="About the style file format" aria-label="About the style file format">&#9432;</button>
-              </div>
-              <input type="file" id="importStyleInput" accept=".json" style="display:none;">
-              <div id="styleStatus" class="status"></div>
-            </div>
-          </details>
-          <details class="accItem">
-            <summary>Label style</summary>
-            <div class="accBody">
-              <div class="hint" style="margin:0 0 8px;">Applies to every layer that hasn't been switched to a custom label style below (each layer's Label group has a "Custom style for this layer" toggle to opt out).</div>
-              <div class="rowbtns" id="bulkLabelBtns" style="display:none; margin-bottom:8px;">
-                <button id="toggleAllLabels" type="button" aria-pressed="false">Show all station labels</button>
-              </div>
-              <div class="inline-field"><label>Size</label><input type="range" min="8" max="18" step="0.5" value="10.5" id="gLabelSize"></div>
-              <div class="inline-field"><label>Color</label><input type="color" value="#e8ecf7" id="gLabelColor"></div>
-              <div class="inline-field"><label>Style</label>
-                <div class="styleToggleBtns">
-                  <button type="button" id="gBold" title="Bold" aria-label="Bold" aria-pressed="false"><b>B</b></button>
-                  <button type="button" id="gItalic" title="Italic" aria-label="Italic" aria-pressed="false"><i>I</i></button>
-                  <button type="button" id="gUnderline" title="Underline" aria-label="Underline" aria-pressed="false"><u>U</u></button>
-                </div>
-              </div>
-              <div class="inline-field"><label>Font</label>
-                <select id="gFont">
-                  <option value="sans" selected>Sans-serif</option>
-                  <option value="serif">Serif</option>
-                  <option value="script">Script</option>
-                  <option value="display">Display</option>
-                  <option value="mono">Monospace</option>
-                </select>
-              </div>
-              <div class="inline-field"><label>Buffer width</label><input type="range" min="0" max="4" step="0.5" value="0" id="gBufferWidth"></div>
-              <div class="inline-field"><label>Buffer color</label><input type="color" value="#0c111d" id="gBufferColor"></div>
-            </div>
-          </details>
-          <details class="accItem" open>
-            <summary>Layers</summary>
-            <div class="accBody">
-              <div class="hint" style="margin:0 0 8px;">Click a layer here, or use the Select tool on the map, to select and style it. Select a single stretch between two points to style just that segment. Use the Text tool to click a label directly.</div>
-              <div id="legend">
-                <div class="footer-note">No data loaded yet.</div>
-              </div>
-            </div>
-          </details>
-        </div>
-      </section>
-    </div>
   </div>
 </div>
 
@@ -651,6 +697,67 @@
     return rdp(points);
   }
 
+  // Same Douglas-Peucker as rdpSimplify above, but returns which INDICES
+  // into `points` survive rather than a fresh coordinate array — needed so
+  // simplification can act on a graph node-id sequence (after topology
+  // repair) and know exactly which node objects survive, instead of losing
+  // that identity by working on bare coordinate values.
+  function rdpSimplifyIndices(points, tolerance){
+    const n = points.length;
+    if (n < 3 || tolerance <= 0) return points.map((_,i)=>i);
+    function perpDist(p,a,b){
+      const dx=b[0]-a[0], dy=b[1]-a[1];
+      const len=Math.hypot(dx,dy);
+      if (len===0) return Math.hypot(p[0]-a[0], p[1]-a[1]);
+      const t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(len*len);
+      const cx=a[0]+t*dx, cy=a[1]+t*dy;
+      return Math.hypot(p[0]-cx, p[1]-cy);
+    }
+    function rdp(idxs){
+      if (idxs.length<3) return idxs;
+      const a = points[idxs[0]], b = points[idxs[idxs.length-1]];
+      let maxD=-1, splitAt=-1;
+      for (let i=1;i<idxs.length-1;i++){
+        const d = perpDist(points[idxs[i]], a, b);
+        if (d>maxD){ maxD=d; splitAt=i; }
+      }
+      if (maxD>tolerance){
+        const left = rdp(idxs.slice(0, splitAt+1));
+        const right = rdp(idxs.slice(splitAt));
+        return left.slice(0,-1).concat(right);
+      }
+      return [idxs[0], idxs[idxs.length-1]];
+    }
+    return rdp(points.map((_,i)=>i));
+  }
+
+  // Simplifies a sequence of graph node ids, guaranteeing every "protected"
+  // node survives even where Douglas-Peucker alone would judge it
+  // geometrically redundant. A protected node is one shared with another
+  // line (a junction) or one a station was snapped onto by the topology
+  // repair passes above — losing either would silently break the very
+  // connection those passes just made. Protected ids are treated as hard
+  // breaks: the sequence is cut at each one and each piece simplified on
+  // its own, so a protected node always ends up as the shared endpoint of
+  // two pieces rather than being a candidate for removal.
+  function simplifyNodeIds(nodeIds, nodes, protectedSet, tolerance){
+    const n = nodeIds.length;
+    if (n < 3) return nodeIds.slice();
+    const pts = nodeIds.map(id => [nodes[id].ox, nodes[id].oy]);
+    const breaks = [0, n-1];
+    for (let i=1;i<n-1;i++) if (protectedSet.has(nodeIds[i])) breaks.push(i);
+    breaks.sort((a,b)=>a-b);
+    const keptIdx = new Set();
+    for (let k=0;k<breaks.length-1;k++){
+      const s = breaks[k], e = breaks[k+1];
+      if (e===s) continue;
+      const segKeptLocal = rdpSimplifyIndices(pts.slice(s, e+1), tolerance);
+      segKeptLocal.forEach(li => keptIdx.add(s+li));
+    }
+    keptIdx.add(0); keptIdx.add(n-1);
+    return [...keptIdx].sort((a,b)=>a-b).map(i=>nodeIds[i]);
+  }
+
   function coordKey(x,y,eps){
     return Math.round(x/eps)+","+Math.round(y/eps);
   }
@@ -739,41 +846,77 @@
   // common when stops are recorded near a route rather than snapped onto it —
   // gets projected onto the nearest line within tolerance and spliced in as
   // a real graph vertex, instead of floating next to the line unconnected.
-  // Shares Phase 1's tolerance rather than adding a second slider, so both
-  // read as one "how sloppy is my input" control.
+  // Called with at least a small always-on floor tolerance regardless of the
+  // Cross-route merge tolerance slider (see runPipeline) — that slider still
+  // extends how far this reaches, but a small snap always happens.
   function projectStopsOntoLines(nodes, lineSequences, pointNodes, tolerance, vertexEps){
     const lineNodeIds = new Set();
     lineSequences.forEach(seq=>seq.nodeIds.forEach(id=>lineNodeIds.add(id)));
     let snappedCount = 0, riskyCount = 0;
 
+    // Spatial index of line segments, bucketed on a tolerance-sized grid, so
+    // each standalone point only checks nearby segments instead of every
+    // segment in the network. Segments are keyed by their endpoint node ids
+    // (not array index) precisely because a splice below (inserting a new
+    // vertex when a point snaps) shifts later indices in that same
+    // sequence — ids are stable references into `nodes` and stay valid
+    // regardless of what other points before it in this loop have inserted.
+    const cell = Math.max(tolerance, 1);
+    const cellKey = (bx,by) => bx+","+by;
+    const buckets = new Map();
+    function addToBucket(bx,by,item){
+      const k = cellKey(bx,by);
+      let arr = buckets.get(k);
+      if (!arr){ arr=[]; buckets.set(k,arr); }
+      arr.push(item);
+    }
+    lineSequences.forEach(seq=>{
+      const ids = seq.nodeIds;
+      const n = ids.length;
+      const segCount = seq.closed ? n : n-1;
+      for (let i=0;i<segCount;i++){
+        const a = nodes[ids[i]], b = nodes[ids[(i+1)%n]];
+        if (!a || !b || a===b) continue;
+        const minBx = Math.floor(Math.min(a.ox,b.ox)/cell), maxBx = Math.floor(Math.max(a.ox,b.ox)/cell);
+        const minBy = Math.floor(Math.min(a.oy,b.oy)/cell), maxBy = Math.floor(Math.max(a.oy,b.oy)/cell);
+        for (let bx=minBx; bx<=maxBx; bx++){
+          for (let by=minBy; by<=maxBy; by++){
+            addToBucket(bx,by,{seq, aId:a.id, bId:b.id});
+          }
+        }
+      }
+    });
+
     pointNodes.forEach(pn=>{
       if (lineNodeIds.has(pn.node.id)) return; // already a vertex on some line — nothing to do
 
-      let best = null; // {seq, i, px, py, dist}
-      lineSequences.forEach(seq=>{
-        const ids = seq.nodeIds;
-        const n = ids.length;
-        const segCount = seq.closed ? n : n-1;
-        for (let i=0;i<segCount;i++){
-          const a = nodes[ids[i]], b = nodes[ids[(i+1)%n]];
-          if (!a || !b || a===b) continue;
-          const dx=b.ox-a.ox, dy=b.oy-a.oy;
-          const lenSq = dx*dx+dy*dy;
-          if (lenSq===0) continue;
-          let t = ((pn.node.ox-a.ox)*dx + (pn.node.oy-a.oy)*dy)/lenSq;
-          t = Math.max(0, Math.min(1, t));
-          const px = a.ox+t*dx, py = a.oy+t*dy;
-          const dist = Math.hypot(pn.node.ox-px, pn.node.oy-py);
-          if (dist<=tolerance && (!best || dist<best.dist)) best = {seq, i, px, py, dist};
+      let best = null; // {seq, aId, bId, px, py, dist}
+      const px0 = pn.node.ox, py0 = pn.node.oy;
+      const bx0 = Math.floor(px0/cell), by0 = Math.floor(py0/cell);
+      for (let dx=-1; dx<=1; dx++){
+        for (let dy=-1; dy<=1; dy++){
+          const arr = buckets.get(cellKey(bx0+dx, by0+dy));
+          if (!arr) continue;
+          arr.forEach(({seq, aId, bId})=>{
+            const a = nodes[aId], b = nodes[bId];
+            if (!a || !b || a===b) return;
+            const dx2=b.ox-a.ox, dy2=b.oy-a.oy;
+            const lenSq = dx2*dx2+dy2*dy2;
+            if (lenSq===0) return;
+            let t = ((px0-a.ox)*dx2 + (py0-a.oy)*dy2)/lenSq;
+            t = Math.max(0, Math.min(1, t));
+            const spx = a.ox+t*dx2, spy = a.oy+t*dy2;
+            const dist = Math.hypot(px0-spx, py0-spy);
+            if (dist<=tolerance && (!best || dist<best.dist)) best = {seq, aId, bId, px:spx, py:spy, dist};
+          });
         }
-      });
+      }
       if (!best) return; // nothing close enough — leave it floating, same as today
 
       snappedCount++;
       if (best.dist > tolerance*0.6) riskyCount++;
 
-      const ids = best.seq.nodeIds;
-      const a = nodes[ids[best.i]], b = nodes[ids[(best.i+1)%ids.length]];
+      const a = nodes[best.aId], b = nodes[best.bId];
       // Close enough to an existing endpoint — merge onto it rather than
       // inserting a near-duplicate vertex a hair's-width away.
       if (Math.hypot(best.px-a.ox, best.py-a.oy) <= vertexEps){ pn.node = a; lineNodeIds.add(a.id); return; }
@@ -781,11 +924,130 @@
 
       const newNode = {id:nodes.length, x:best.px, y:best.py, ox:best.px, oy:best.py, edges:[]};
       nodes.push(newNode);
-      ids.splice(best.i+1, 0, newNode.id);
+      // Find aId/bId's current adjacent position (an earlier point in this
+      // same pass may have already spliced something else into this exact
+      // sequence, shifting indices) and insert right after aId. If aId and
+      // bId are no longer directly adjacent — an earlier snap already split
+      // this very segment — insert after aId anyway; it's still the correct
+      // side of the original span, just not perfectly re-ranked against the
+      // newer intermediate vertex, a rare and harmless imprecision.
+      const ids = best.seq.nodeIds;
+      const aPos = ids.indexOf(best.aId);
+      if (aPos===-1){ pn.node = newNode; lineNodeIds.add(newNode.id); return; }
+      ids.splice(aPos+1, 0, newNode.id);
       pn.node = newNode;
       lineNodeIds.add(newNode.id);
     });
     return {snappedCount, riskyCount};
+  }
+
+  // ---------- Duplicate-route merge (whole-feature dedup) ----------
+  // Cross-route merge tolerance above fixes point-level topology; it doesn't
+  // touch feature count. Real transit exports often carry the same physical
+  // line twice as separate LineString features — GTFS shape_id variants,
+  // OSM route relations split by direction — which is what actually causes
+  // "too many overlapping lines" rather than a topology gap. This groups
+  // line features by a chosen property (route ref/name), and within each
+  // group, merges any two whose whole length tracks the other closely
+  // enough — the more detailed one is kept, the other is hidden from both
+  // the topology graph and rendering entirely, not just visually offset the
+  // way Bundle shared corridors handles routes that really are distinct.
+  function pointToSegDist(px,py, ax,ay, bx,by){
+    const dx=bx-ax, dy=by-ay;
+    const lenSq = dx*dx+dy*dy;
+    let t = lenSq>0 ? ((px-ax)*dx+(py-ay)*dy)/lenSq : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px-(ax+t*dx), py-(ay+t*dy));
+  }
+  function pointToPolylineDist(px, py, pts){
+    let min = Infinity;
+    for (let i=0;i<pts.length-1;i++){
+      const d = pointToSegDist(px,py, pts[i][0],pts[i][1], pts[i+1][0],pts[i+1][1]);
+      if (d<min) min=d;
+    }
+    return min;
+  }
+  // n points evenly spaced by *length* along the polyline (not by vertex
+  // index), so an unevenly-digitized line still gets a representative spread
+  // of samples rather than clustering wherever it happens to have more points.
+  function sampleAlongPolyline(pts, n){
+    if (pts.length<2) return pts.slice();
+    const segLens = [];
+    let total = 0;
+    for (let i=0;i<pts.length-1;i++){
+      const d = Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]);
+      segLens.push(d); total += d;
+    }
+    if (total===0) return [pts[0]];
+    const samples = [];
+    for (let s=0; s<n; s++){
+      let target = total * (s/(n-1));
+      let i=0;
+      while (i<segLens.length-1 && target>segLens[i]){ target-=segLens[i]; i++; }
+      const segLen = segLens[i] || 1;
+      const t = Math.max(0, Math.min(1, target/segLen));
+      samples.push([pts[i][0]+(pts[i+1][0]-pts[i][0])*t, pts[i][1]+(pts[i+1][1]-pts[i][1])*t]);
+    }
+    return samples;
+  }
+  function detectDuplicateRoutes(feats, lineSequences, nodes, matchProp, tolerance){
+    const duplicateOf = new Map(); // fIdx -> keeper fIdx
+    let mergedCount = 0;
+    if (!matchProp || !(tolerance>0)) return {duplicateOf, mergedCount};
+
+    const pointsFor = fIdx => {
+      const pts = [];
+      lineSequences.forEach(seq=>{
+        if (seq.featureIdx!==fIdx) return;
+        seq.nodeIds.forEach(id=>{ const n=nodes[id]; pts.push([n.ox, n.oy]); });
+      });
+      return pts;
+    };
+    const groups = new Map();
+    feats.forEach(f=>{
+      if (!f.visible || !isLineish(f.geomType)) return;
+      const val = f.props && f.props[matchProp];
+      if (val===undefined || val===null || val==="") return;
+      if (!groups.has(val)) groups.set(val, []);
+      groups.get(val).push(f.idx);
+    });
+
+    groups.forEach(idxs=>{
+      if (idxs.length<2) return;
+      const parent = idxs.map((_,i)=>i);
+      function find(i){ while(parent[i]!==i){ parent[i]=parent[parent[i]]; i=parent[i]; } return i; }
+      const ptsCache = idxs.map(pointsFor);
+      for (let a=0; a<idxs.length; a++){
+        for (let b=a+1; b<idxs.length; b++){
+          const ptsA = ptsCache[a], ptsB = ptsCache[b];
+          if (ptsA.length<2 || ptsB.length<2) continue;
+          const shorter = ptsA.length<=ptsB.length ? ptsA : ptsB;
+          const longer = ptsA.length<=ptsB.length ? ptsB : ptsA;
+          const samples = sampleAlongPolyline(shorter, 12);
+          let maxDist = 0;
+          for (const [sx,sy] of samples){
+            const d = pointToPolylineDist(sx, sy, longer);
+            if (d>maxDist) maxDist = d;
+            if (maxDist>tolerance) break; // already disqualified, no need to keep sampling
+          }
+          if (maxDist<=tolerance){
+            const ra=find(a), rb=find(b);
+            if (ra!==rb) parent[ra]=rb;
+          }
+        }
+      }
+      const clusters = new Map();
+      idxs.forEach((fIdx,i)=>{ const r=find(i); if (!clusters.has(r)) clusters.set(r,[]); clusters.get(r).push(i); });
+      clusters.forEach(memberPositions=>{
+        if (memberPositions.length<2) return;
+        let keeperPos = memberPositions[0];
+        memberPositions.forEach(pos=>{ if (ptsCache[pos].length>ptsCache[keeperPos].length) keeperPos=pos; });
+        memberPositions.forEach(pos=>{
+          if (pos!==keeperPos){ duplicateOf.set(idxs[pos], idxs[keeperPos]); mergedCount++; }
+        });
+      });
+    });
+    return {duplicateOf, mergedCount};
   }
 
   function snapAngle(angle, steps){
@@ -883,23 +1145,57 @@
     }
   }
 
+  // Nudges nearby unconnected nodes apart so they don't visually collide.
+  // Grid-bucketed rather than the previous all-pairs check: two nodes can
+  // only ever be within minDist of each other if they land in the same or
+  // an adjacent minDist-sized grid cell, so a 3x3 neighbourhood search is
+  // guaranteed not to miss a pair that needs pushing. The grid is rebuilt
+  // every iteration (positions just moved), but that's O(n) — cheap next to
+  // the O(n²) all-pairs check it replaces, which was the actual bottleneck
+  // on large networks (profiled at ~32s of a ~49s run on a ~4,800-node
+  // London-scale map; every other stage of the pipeline was under 150ms).
   function resolveOverlaps(nodes, edgeSet, minDist, iterations){
+    const cell = Math.max(minDist, 1);
+    const cellOf = n => [Math.floor(n.x/cell), Math.floor(n.y/cell)];
     for (let iter=0; iter<iterations; iter++){
-      for (let i=0;i<nodes.length;i++){
-        for (let j=i+1;j<nodes.length;j++){
-          const a=nodes[i], b=nodes[j];
-          if (edgeSet.has(a.id+"_"+b.id) || edgeSet.has(b.id+"_"+a.id)) continue;
-          let dx=b.x-a.x, dy=b.y-a.y;
-          let dist=Math.hypot(dx,dy);
-          if (dist===0){ const ang=Math.random()*Math.PI*2; dx=Math.cos(ang); dy=Math.sin(ang); dist=1; }
-          if (dist<minDist){
-            const push=(minDist-dist)/2;
-            const ux=dx/dist, uy=dy/dist;
-            a.x -= ux*push; a.y -= uy*push;
-            b.x += ux*push; b.y += uy*push;
+      const buckets = new Map();
+      nodes.forEach(n=>{
+        const [bx,by] = cellOf(n);
+        const k = bx+","+by;
+        let arr = buckets.get(k);
+        if (!arr){ arr=[]; buckets.set(k,arr); }
+        arr.push(n);
+      });
+      const seenPairs = new Set();
+      nodes.forEach(a=>{
+        const [bx,by] = cellOf(a);
+        for (let dx0=-1; dx0<=1; dx0++){
+          for (let dy0=-1; dy0<=1; dy0++){
+            const arr = buckets.get((bx+dx0)+","+(by+dy0));
+            if (!arr) continue;
+            arr.forEach(b=>{
+              if (a===b) return;
+              // Each unadjacent pair sits in each other's neighbourhood, so
+              // without this it'd be visited (and pushed) twice per
+              // iteration instead of once, doubling the effective push
+              // compared to the original all-pairs loop's i<j ordering.
+              const pairKey = a.id<b.id ? a.id+"_"+b.id : b.id+"_"+a.id;
+              if (seenPairs.has(pairKey)) return;
+              seenPairs.add(pairKey);
+              if (edgeSet.has(a.id+"_"+b.id) || edgeSet.has(b.id+"_"+a.id)) return;
+              let dx=b.x-a.x, dy=b.y-a.y;
+              let dist=Math.hypot(dx,dy);
+              if (dist===0){ const ang=Math.random()*Math.PI*2; dx=Math.cos(ang); dy=Math.sin(ang); dist=1; }
+              if (dist<minDist){
+                const push=(minDist-dist)/2;
+                const ux=dx/dist, uy=dy/dist;
+                a.x -= ux*push; a.y -= uy*push;
+                b.x += ux*push; b.y += uy*push;
+              }
+            });
           }
         }
-      }
+      });
     }
   }
 
@@ -1007,7 +1303,8 @@
       labelUnderline: false,
       labelFont: "sans",
       labelBufferWidth: 0,
-      labelBufferColor: "#0c111d"
+      labelBufferColor: "#0c111d",
+      labelRotate: true
     };
   }
 
@@ -1023,10 +1320,18 @@
       showNodes: true,
       nodeRadius: isPointish(feat.geomType) ? 5 : (poly||line ? 4.2 : 4),
       nodeShape: "circle",
+      customNode: false,
       showLabel: isPointish(feat.geomType),
       customLabel: false,
       segmentOverrides: {}
     }, defaultGlobalLabelStyle());
+  }
+
+  // Resolves the node/marker radius that actually renders for a layer: its
+  // own stored value (style.customNode===true), or the shared central Node
+  // size otherwise. Mirrors effectiveLabelStyle()'s inherit-or-override rule.
+  function effectiveNodeRadius(style){
+    return style.customNode ? style.nodeRadius : state.globalNodeRadius;
   }
 
   function dashArray(dash, width){
@@ -1087,12 +1392,66 @@
   }
 
   // ---------- State ----------
-  let state = { rawFeatures: null, lat0: 0, bbox: null, styles: [], order: [], background: "#0c111d", globalLabelStyle: defaultGlobalLabelStyle() };
+  let state = { rawFeatures: null, lat0: 0, bbox: null, styles: [], order: [], background: "#0c111d", globalLabelStyle: defaultGlobalLabelStyle(), globalNodeRadius: 5 };
   let expandedLayer = null;
+  // Bounding-box diagonal (metres) from the most recent pipeline run, kept
+  // around so distance-based tolerance sliders can show a live "~N m" figure
+  // next to their percentage without re-running the whole pipeline just to
+  // read it back.
+  let lastDiagMeters = 0;
+  // fIdx -> the fIdx it was merged into, set fresh by detectDuplicateRoutes()
+  // each time runPipeline() runs; renderSchematic()/renderLegend() both skip
+  // any fIdx present here so a merged duplicate disappears from the map,
+  // legend, and topology together, not just visually.
+  let currentDuplicateOf = new Map();
+  let previousDuplicateSig = "";
+  function formatDistance(m){
+    if (m>=10000) return Math.round(m/1000)+" km";
+    if (m>=1000) return (m/1000).toFixed(1)+" km";
+    return Math.round(m)+" m";
+  }
+  function updateCrossRouteTolLabel(){
+    const pct = parseFloat(document.getElementById("crossRouteTol").value);
+    const el = document.getElementById("crossRouteTolVal");
+    if (!el) return;
+    el.textContent = pct.toFixed(1)+"%" + (pct>0 && lastDiagMeters>0 ? " (~"+formatDistance(lastDiagMeters*(pct/100))+")" : "");
+  }
+  function updateDupRouteTolLabel(){
+    const el = document.getElementById("dupRouteTolVal");
+    const slider = document.getElementById("dupRouteTol");
+    if (!el || !slider) return;
+    el.textContent = formatDistance(parseFloat(slider.value));
+  }
+  // Populates the "Match by" dropdown from whatever properties the loaded
+  // line features actually have, preferring ref (the stable identifier OSM
+  // route relations use — a line's name can vary by direction, ref usually
+  // doesn't), falling back to name, then whatever else is present.
+  function populateDupRouteProps(feats){
+    const sel = document.getElementById("dupRouteProp");
+    const hint = document.getElementById("dupRouteHint");
+    if (!sel) return;
+    const keys = new Set();
+    feats.forEach(f=>{
+      if (!isLineish(f.geomType) || !f.props) return;
+      Object.keys(f.props).forEach(k=>keys.add(k));
+    });
+    sel.innerHTML = "";
+    if (keys.size===0){
+      sel.innerHTML = `<option value="">No properties found</option>`;
+      sel.disabled = true;
+      if (hint) hint.textContent = "This data's line features have no properties to match on, so duplicate-route merging can't run.";
+      return;
+    }
+    sel.disabled = false;
+    if (hint) hint.textContent = "Merges two line features into one when they share this property's value and track each other closely enough over their whole length.";
+    const sorted = [...keys].sort((a,b)=>a.localeCompare(b));
+    sorted.forEach(k=>{ const opt=document.createElement("option"); opt.value=k; opt.textContent=k; sel.appendChild(opt); });
+    const preferred = sorted.includes("ref") ? "ref" : sorted.includes("name") ? "name" : sorted[0];
+    sel.value = preferred;
+  }
   let selectedLayer = null;
   let selectedSegment = null; // {fIdx, segKey} | null
-  let activeLeftSection = null; // 'shape' | 'help' | null (left rail/drawer)
-  let activeRightSection = null; // 'style' | null (right rail/drawer)
+  let activeLeftSection = null; // 'shape' | 'style' | 'help' | null (left rail/drawer)
   let activeTool = "pan"; // 'pan' | 'select' | 'text' — schematic panel floating toolbar
 
   function segKey(a,b){ return a<b ? a+"_"+b : b+"_"+a; }
@@ -1127,6 +1486,8 @@
       project(bbox.maxLon,bbox.maxLat,state.lat0)[0]-project(bbox.minLon,bbox.minLat,state.lat0)[0],
       project(bbox.maxLon,bbox.maxLat,state.lat0)[1]-project(bbox.minLon,bbox.minLat,state.lat0)[1]
     ) || 1000;
+    lastDiagMeters = diag;
+    updateCrossRouteTolLabel();
     const simplifyTol = diag * (simplifyPct/100);
     const snapEps = Math.max(diag*0.0015, 0.01);
     const crossRoutePct = parseFloat(document.getElementById("crossRouteTol").value);
@@ -1153,12 +1514,31 @@
       return n;
     }
 
+    // The Original panel shows your input, lightly simplified, independent
+    // of anything below — built from its own per-feature pass so topology
+    // repair (which follows further down) never changes what "before
+    // schematization" looks like.
     feats.forEach(f=>{
       if (!f.visible) return;
       const {lines, closed, points} = geometryToLineArrays(f.geometry);
       const projLines = lines.map(line => rdpSimplify(line.map(([lo,la])=>project(lo,la,state.lat0)), simplifyTol));
       const projPoints = points.map(([lo,la])=>project(lo,la,state.lat0));
       origDraw.push({featureIdx:f.idx, lines:projLines, closed, points:projPoints});
+    });
+
+    // The actual schematic graph is built from RAW (unsimplified) projected
+    // coordinates. Duplicate-route merge, cross-route node merging, and
+    // station-to-line snapping below all run against this true geometry —
+    // simplification happens *after*, near the end of this block. Simplifying
+    // first (as an earlier version did) let Douglas-Peucker distort a line's
+    // path by hundreds of metres at city scale before any of those distance
+    // checks ever saw it, which is what let genuinely-close duplicates and
+    // nearby stations measure as far apart, well past any tolerance offered.
+    feats.forEach(f=>{
+      if (!f.visible) return;
+      const {lines, closed, points} = geometryToLineArrays(f.geometry);
+      const projLines = lines.map(line => line.map(([lo,la])=>project(lo,la,state.lat0)));
+      const projPoints = points.map(([lo,la])=>project(lo,la,state.lat0));
 
       projLines.forEach((line, li) => {
         const isClosed = closed[li];
@@ -1176,27 +1556,114 @@
       });
     });
 
+    // Optional duplicate-route merge: runs before the cross-route topology
+    // phases and before edges are built, so a merged-away duplicate never
+    // contributes its own edges, never inflates a shared corridor's route
+    // count, and never gets a legend row — it's genuinely gone for this
+    // render, not just visually hidden. Off by default.
+    //
+    // Deliberately does NOT reuse lineSequences/nodes above, even though
+    // those are raw (unsimplified) now too: getNode() above still runs its
+    // own "tight jitter-only snap" (snapEps), which scales with the map's
+    // size and is only tight in relative terms — at city scale it can be
+    // tens of metres in absolute terms, well past the sub-10m gaps this
+    // slider is meant to resolve. Two duplicate routes' vertices that are,
+    // say, 8m apart can land in the same snapEps bucket and get silently
+    // treated as one point, making them measure as an exact (zero-distance)
+    // match regardless of the slider — the same class of bug as simplifying
+    // first, just via a different mechanism. A separate, ungrouped raw point
+    // set (built fresh here) keeps this measurement free of both distortions.
+    const dupRouteTolerance = parseFloat((document.getElementById("dupRouteTol")||{}).value || 0);
+    const dupRouteProp = (document.getElementById("dupRouteProp")||{}).value || "";
+    updateDupRouteTolLabel();
+    let duplicatesMerged = 0;
+    if (dupRouteTolerance>0 && dupRouteProp){
+      const dupNodes = [];
+      const dupLineSequences = [];
+      feats.forEach(rf=>{
+        if (!rf.visible) return;
+        const {lines: dupLines, closed: dupClosed} = geometryToLineArrays(rf.geometry);
+        dupLines.forEach((line, li)=>{
+          const ids = line.map(([lo,la])=>{
+            const [x,y] = project(lo,la,state.lat0);
+            const id = dupNodes.length;
+            dupNodes.push({ox:x, oy:y});
+            return id;
+          });
+          dupLineSequences.push({featureIdx:rf.idx, nodeIds:ids, closed:dupClosed[li]});
+        });
+      });
+      const dup = detectDuplicateRoutes(feats, dupLineSequences, dupNodes, dupRouteProp, dupRouteTolerance);
+      currentDuplicateOf = dup.duplicateOf;
+      duplicatesMerged = dup.mergedCount;
+    } else {
+      currentDuplicateOf = new Map();
+    }
+    // The legend has its own render pass (renderLegend), not part of this
+    // one — refresh it only when which features are hidden actually changed,
+    // rather than on every pipeline run regardless of cause.
+    const dupSig = [...currentDuplicateOf.keys()].sort((a,b)=>a-b).join(",");
+    if (dupSig !== previousDuplicateSig){
+      previousDuplicateSig = dupSig;
+      if (typeof renderLegend === "function") renderLegend();
+    }
+
     // Optional coarse cross-route merge (topology Phase 1): collapses nodes
     // that are close but not exactly snapped — e.g. two routes digitized
     // independently that run the same street a few metres apart. Off by
     // default (crossRouteTolerance===0), so already-clean input (the OSM
     // city feeds, or any GeoJSON where shared points already coincide)
     // renders exactly as it did before this control existed.
-    const topologyStats = {mergedClusters:0, mergedNodeCount:0, riskyMerges:0, snappedCount:0, riskyCount:0};
+    const topologyStats = {mergedClusters:0, mergedNodeCount:0, riskyMerges:0, snappedCount:0, riskyCount:0, duplicatesMerged};
     if (crossRouteTolerance > 0){
       Object.assign(topologyStats, mergeNearbyNodes(nodes, lineSequences, pointNodes, crossRouteTolerance));
-      // Phase 2: anything still standalone after the vertex merge above (a
-      // station recorded near a line rather than on it) gets a chance to
-      // snap onto the nearest line within the same tolerance.
-      const snapStats = projectStopsOntoLines(nodes, lineSequences, pointNodes, crossRouteTolerance, snapEps);
-      topologyStats.snappedCount = snapStats.snappedCount;
-      topologyStats.riskyCount = snapStats.riskyCount;
+    }
+    // Phase 2 (station-to-line snap) always runs, independent of the slider
+    // above: a station recorded a few metres beside its line (routine in
+    // GTFS/OSM exports) otherwise never becomes a graph vertex, and
+    // schematize() only moves nodes that have edges — so the station would
+    // stay pinned to its original spot while the line straightens out from
+    // under it. This small always-on floor keeps that from happening even
+    // at the slider's default of 0; raising the slider extends the same
+    // snap further, for stops recorded well off the line.
+    const alwaysSnapTolerance = Math.max(diag*0.003, 8);
+    const snapTolerance = Math.max(crossRouteTolerance, alwaysSnapTolerance);
+    const snapStats = projectStopsOntoLines(nodes, lineSequences, pointNodes, snapTolerance, snapEps);
+    topologyStats.snappedCount = snapStats.snappedCount;
+    topologyStats.riskyCount = snapStats.riskyCount;
+
+    // Simplify each line's geometry now, on the graph as topology repair
+    // above left it. A node shared with another line/route (a junction), or
+    // one a station was just snapped onto, is protected from removal even if
+    // Douglas-Peucker alone would judge it geometrically redundant — losing
+    // either would silently undo the repair passes that just ran.
+    const protectedNodeIds = new Set();
+    {
+      const refCount = new Map();
+      lineSequences.forEach(seq=>{
+        const seen = new Set();
+        seq.nodeIds.forEach(id=>{
+          if (seen.has(id)) return;
+          seen.add(id);
+          refCount.set(id, (refCount.get(id)||0)+1);
+        });
+      });
+      refCount.forEach((count,id)=>{ if (count>=2) protectedNodeIds.add(id); });
+    }
+    pointNodes.forEach(pn=>{ protectedNodeIds.add(pn.node.id); });
+    if (simplifyTol>0){
+      lineSequences.forEach(seq=>{
+        if (seq.nodeIds.length>=3){
+          seq.nodeIds = simplifyNodeIds(seq.nodeIds, nodes, protectedNodeIds, simplifyTol);
+        }
+      });
     }
 
     // Build edges from (possibly merged) lineSequences. Kept as its own pass
     // rather than inline in the feature loop above so the merge step can run
     // in between — edges must reflect final, post-merge node ids.
     lineSequences.forEach(seq=>{
+      if (currentDuplicateOf.has(seq.featureIdx)) return;
       const ids = seq.nodeIds;
       const n = ids.length;
       const segCount = seq.closed ? n : n-1;
@@ -1425,6 +1892,32 @@
     return el;
   }
 
+  // Draws one combined interchange marker at a shared junction/endpoint: a
+  // donut divided into an equal wedge per contributing line's color, instead
+  // of each line stacking its own overlapping dot at the same point. Falls
+  // back to a single dot the caller can still request via drawNodeShape for
+  // nodes touched by only one line, where a wedge split wouldn't read as
+  // anything but a plain circle anyway.
+  function drawJunctionRing(svg, cx, cy, rOuter, colors){
+    const rInner = rOuter*0.45;
+    const n = colors.length;
+    const g = svgEl("g", {});
+    const twoPi = Math.PI*2;
+    for (let i=0;i<n;i++){
+      const a0 = -Math.PI/2 + (twoPi*i)/n;
+      const a1 = -Math.PI/2 + (twoPi*(i+1))/n;
+      const largeArc = (a1-a0) > Math.PI ? 1 : 0;
+      const ox0 = cx+rOuter*Math.cos(a0), oy0 = cy+rOuter*Math.sin(a0);
+      const ox1 = cx+rOuter*Math.cos(a1), oy1 = cy+rOuter*Math.sin(a1);
+      const ix1 = cx+rInner*Math.cos(a1), iy1 = cy+rInner*Math.sin(a1);
+      const ix0 = cx+rInner*Math.cos(a0), iy0 = cy+rInner*Math.sin(a0);
+      const d = `M${ox0},${oy0} A${rOuter},${rOuter} 0 ${largeArc} 1 ${ox1},${oy1} L${ix1},${iy1} A${rInner},${rInner} 0 ${largeArc} 0 ${ix0},${iy0} Z`;
+      g.appendChild(svgEl("path",{d, fill:colors[i], stroke:"none"}));
+    }
+    svg.appendChild(g);
+    return g;
+  }
+
   function renderOriginal(origDraw, feats, W, H, pad){
     const allPts = [];
     origDraw.forEach(fd=>{ fd.lines.forEach(l=>l.forEach(p=>allPts.push(p))); fd.points.forEach(p=>allPts.push(p)); });
@@ -1467,7 +1960,8 @@
       labelUnderline: src.labelUnderline,
       labelFont: src.labelFont,
       labelBufferWidth: src.labelBufferWidth,
-      labelBufferColor: src.labelBufferColor
+      labelBufferColor: src.labelBufferColor,
+      labelRotate: src.labelRotate
     };
   }
 
@@ -1554,18 +2048,129 @@
     return best;
   }
 
+  // ---------- Rotated label placement ("Rotate labels along line") ----------
+  // Flips an angle (radians) into the upright half so rotated text never
+  // renders upside down: a rectangle rotated by theta and by theta+180 covers
+  // the same pixels, so this is free to do before any geometry is built.
+  function uprightAngleDeg(angleRad){
+    let deg = angleRad*180/Math.PI;
+    if (deg>90) deg -= 180; else if (deg<-90) deg += 180;
+    return deg;
+  }
+  // Angle between two graph nodes in *screen* space, not layout space —
+  // toScreen flips Y (SVG grows downward, layout grows upward), so an angle
+  // taken before that flip would rotate labels the wrong way.
+  function screenAngleBetweenNodes(t, nodeA, nodeB){
+    const [ax,ay] = toScreen(t, nodeA.x, nodeA.y);
+    const [bx,by] = toScreen(t, nodeB.x, nodeB.y);
+    return Math.atan2(by-ay, bx-ax);
+  }
+  function rectToCorners(rect){
+    const [x0,y0,x1,y1] = rect;
+    return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  }
+  function rotatedCorners(cx, cy, w, h, angleRad){
+    const hw=w/2, hh=h/2, cos=Math.cos(angleRad), sin=Math.sin(angleRad);
+    return [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([lx,ly])=>[cx+lx*cos-ly*sin, cy+lx*sin+ly*cos]);
+  }
+  function cornersToAabb(corners){
+    const xs=corners.map(c=>c[0]), ys=corners.map(c=>c[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  }
+  // Separating-axis test for two rotated rectangles, each given as 4 corners.
+  // An axis-aligned overlap check on a rotated label's bounding box
+  // over-reports collisions once text is angled — two labels near 45 degrees
+  // can have overlapping boxes while the actual rotated text doesn't touch —
+  // so rotated labels need this instead of rectOverlapArea's plain AABB test.
+  function orientedOverlap(cornersA, cornersB){
+    for (const corners of [cornersA, cornersB]){
+      for (let i=0;i<4;i++){
+        const p1=corners[i], p2=corners[(i+1)%4];
+        const ax=-(p2[1]-p1[1]), ay=(p2[0]-p1[0]);
+        let minA=Infinity,maxA=-Infinity,minB=Infinity,maxB=-Infinity;
+        cornersA.forEach(([x,y])=>{ const p=x*ax+y*ay; if(p<minA)minA=p; if(p>maxA)maxA=p; });
+        cornersB.forEach(([x,y])=>{ const p=x*ax+y*ay; if(p<minB)minB=p; if(p>maxB)maxB=p; });
+        if (maxA<minB || maxB<minA) return false;
+      }
+    }
+    return true;
+  }
+  // Places a label rotated to follow a line's angle. Unlike placeLabel's 8
+  // compass-ish candidates (built for flat text sitting beside a point),
+  // rotated text is centered along the line direction with just two
+  // candidates, one on each perpendicular side, since "left/right of the
+  // point" isn't meaningful once the text itself is angled with the line.
+  function placeRotatedLabel(px, py, r, text, style, occupied, angleRad){
+    const w = measureTextWidth(text, style);
+    const h = style.labelSize*1.1;
+    const dx=Math.cos(angleRad), dy=Math.sin(angleRad);
+    const nx=-dy, ny=dx;
+    const gap = r + 3 + h/2;
+    const candidates = [
+      {x:px+nx*gap, y:py+ny*gap},
+      {x:px-nx*gap, y:py-ny*gap}
+    ];
+    let best=null, bestOverlaps=Infinity;
+    for (const c of candidates){
+      const corners = rotatedCorners(c.x, c.y, w, h, angleRad);
+      let overlaps=0;
+      for (const o of occupied){ if (orientedOverlap(corners, rectToCorners(o))) overlaps++; }
+      if (overlaps===0){ best={x:c.x,y:c.y,corners}; break; }
+      if (overlaps<bestOverlaps){ bestOverlaps=overlaps; best={x:c.x,y:c.y,corners}; }
+    }
+    occupied.push(cornersToAabb(best.corners));
+    return {x:best.x, y:best.y, anchor:"middle"};
+  }
+
   // Route bundling (opt-in, "Bundle shared corridors"): when an edge carries
   // more than one route (edge.routeFeatures, tracked since the edge-dedup
   // fix), each route gets its own perpendicular lane instead of overlapping.
-  // routeFeatures order is stable across every edge in a shared corridor
-  // (built by iterating features in a fixed order), so sorting it and using
-  // each feature's position as its lane index keeps a route on the same side
-  // of the bundle for the whole stretch rather than zig-zagging edge to edge.
+  //
+  // Lane rank alone (sorting routeFeatures by feature index) is already
+  // stable, two routes never cross, since the sort order is the same
+  // everywhere. But centering that rank with (lane-(n-1)/2) using each
+  // edge's own LOCAL route count causes a different problem: every route on
+  // an edge shifts sideways whenever a neighbouring edge in the same
+  // corridor has a different number of routes on it (one joins or leaves),
+  // even though nothing about their own path changed. That's the visible
+  // kink where a bundle's line-up changes, described in the README.
+  //
+  // buildBundleClusters() fixes this by grouping edges that are physically
+  // connected AND share at least one route into one cluster, then giving
+  // every edge in that cluster the same route union and lane count. A
+  // route's offset then only moves where it actually joins or leaves the
+  // corridor, not because some other route nearby did.
+  function buildBundleClusters(edgeSet, bundleOn){
+    if (!bundleOn || !edgeSet) return;
+    const bundledEdges = [...new Set(edgeSet.values())].filter(e=>e.routeFeatures && e.routeFeatures.length>1);
+    const visited = new Set();
+    bundledEdges.forEach(start=>{
+      if (visited.has(start)) return;
+      const clusterEdges = [start];
+      visited.add(start);
+      const routeSet = new Set(start.routeFeatures);
+      let i=0;
+      while (i<clusterEdges.length){
+        const e = clusterEdges[i++];
+        [e.a, e.b].forEach(node=>{
+          (node.edges||[]).forEach(other=>{
+            if (visited.has(other) || !other.routeFeatures || other.routeFeatures.length<2) return;
+            if (!other.routeFeatures.some(r=>routeSet.has(r))) return;
+            visited.add(other);
+            other.routeFeatures.forEach(r=>routeSet.add(r));
+            clusterEdges.push(other);
+          });
+        });
+      }
+      const ranked = [...routeSet].sort((a,b)=>a-b);
+      clusterEdges.forEach(e=>{ e._clusterRoutes = ranked; });
+    });
+  }
   function computeBundleOffset(edgeSet, aId, bId, fIdx, bundleOn){
     if (!bundleOn || !edgeSet) return 0;
     const edge = edgeSet.get(aId+"_"+bId) || edgeSet.get(bId+"_"+aId);
     if (!edge || !edge.routeFeatures || edge.routeFeatures.length<2) return 0;
-    const routes = edge.routeFeatures.slice().sort((a,b)=>a-b);
+    const routes = edge._clusterRoutes || edge.routeFeatures.slice().sort((a,b)=>a-b);
     const lane = routes.indexOf(fIdx);
     if (lane<0) return 0;
     const n = routes.length;
@@ -1589,9 +2194,14 @@
     const g = svgEl("g", {class:"zoomG"});
     svg.appendChild(g);
 
-    const order = state.order.filter(idx=>feats[idx] && feats[idx].visible);
+    const order = state.order.filter(idx=>feats[idx] && feats[idx].visible && !currentDuplicateOf.has(idx));
     const bundleEl = document.getElementById("bundleRoutes");
     const bundleOn = !!(bundleEl && bundleEl.checked);
+    buildBundleClusters(edgeSet, bundleOn);
+    const bundleJunctionsEl = document.getElementById("bundleJunctions");
+    const bundleJunctionsOn = !!(bundleJunctionsEl && bundleJunctionsEl.checked);
+    const matchLineColorEl = document.getElementById("gMatchLineColor");
+    const matchLineColorOn = !!(matchLineColorEl && matchLineColorEl.checked);
 
     // 0) selection halo, drawn first so it sits beneath the selected feature
     if (selectedLayer!==null && order.includes(selectedLayer)){
@@ -1634,7 +2244,7 @@
         });
         pointNodes.filter(p=>p.featureIdx===selectedLayer).forEach(({node})=>{
           const [px,py]=toScreen(t,node.x,node.y);
-          g.appendChild(svgEl("circle",{cx:px,cy:py,r:selStyle.nodeRadius+7,fill:"#5b8cff","fill-opacity":0.3}));
+          g.appendChild(svgEl("circle",{cx:px,cy:py,r:effectiveNodeRadius(selStyle)+7,fill:"#5b8cff","fill-opacity":0.3}));
         });
       }
     }
@@ -1672,7 +2282,12 @@
 
     const markerRects = [];
 
-    // 2) junction / endpoint dots, in layer order
+    // 2) junction / endpoint dots. First collect which features touch each
+    // such node (in layer order), then decide per-node whether to draw it as
+    // a bundled multi-color marker or the plain single-line dot — this is
+    // what actually determines whether a shared junction shows one combined
+    // marker instead of several lines' dots stacked on top of each other.
+    const junctionNodeInfo = new Map(); // nodeId -> {fIdxs:[...], rs:[...], maxR}
     order.forEach(fIdx=>{
       const feat = feats[fIdx];
       const style = state.styles[fIdx];
@@ -1687,14 +2302,38 @@
           const isEndpoint = !seq.closed && (i===0 || i===n-1);
           if ((isJunction || isEndpoint) && !shown.has(id)){
             shown.add(id);
-            const [px,py]=toScreen(t,node.x,node.y);
-            const r = isJunction ? style.nodeRadius*1.05 : style.nodeRadius*0.85;
-            const dotEl = drawNodeShape(g, style.nodeShape, px, py, r, state.background, style.color, 2);
-            dotEl.setAttribute("data-fidx", fIdx);
-            markerRects.push([px-r,py-r,px+r,py+r]);
+            const effR = effectiveNodeRadius(style);
+            const r = isJunction ? effR*1.05 : effR*0.85;
+            if (!junctionNodeInfo.has(id)) junctionNodeInfo.set(id, {fIdxs:[], rs:[], maxR:0});
+            const info = junctionNodeInfo.get(id);
+            info.fIdxs.push(fIdx);
+            info.rs.push(r);
+            if (r > info.maxR) info.maxR = r;
           }
         });
       });
+    });
+    junctionNodeInfo.forEach((info, id)=>{
+      const node = nodes[id];
+      const [px,py] = toScreen(t, node.x, node.y);
+      if (bundleJunctionsOn && info.fIdxs.length >= 2){
+        const r = info.maxR;
+        const colors = info.fIdxs.map(fIdx=>state.styles[fIdx].color);
+        const ringEl = drawJunctionRing(g, px, py, r, colors);
+        ringEl.setAttribute("data-fidx", info.fIdxs[0]);
+        markerRects.push([px-r,py-r,px+r,py+r]);
+      } else {
+        // Not bundled (feature covers just one line here, or the option is
+        // off) — same single hollow dot per contributing line, at its own
+        // radius, as before this feature existed.
+        info.fIdxs.forEach((fIdx,k)=>{
+          const style = state.styles[fIdx];
+          const r = info.rs[k];
+          const dotEl = drawNodeShape(g, style.nodeShape, px, py, r, state.background, style.color, 2);
+          dotEl.setAttribute("data-fidx", fIdx);
+          markerRects.push([px-r,py-r,px+r,py+r]);
+        });
+      }
     });
 
     // 3) standalone points (stations / POIs), in layer order
@@ -1705,9 +2344,22 @@
       pts.forEach(({node})=>{
         const [px,py]=toScreen(t,node.x,node.y);
         if (style.showNodes){
-          const markerEl = drawNodeShape(g, style.nodeShape, px, py, style.nodeRadius, style.color, state.background, 1.5);
+          const r = effectiveNodeRadius(style);
+          // "Match line colour": once a station is snapped onto a line
+          // (always-on station-to-line snapping), color its marker to match
+          // that line instead of the station's own auto-assigned palette
+          // color — otherwise stations along one route can each end up a
+          // different color purely from load order, with no relation to
+          // the route they actually belong to.
+          let fillColor = style.color;
+          if (matchLineColorOn && node.edges && node.edges.length>0){
+            const lineFidx = node.edges[0].featureIdx;
+            const lineStyle = state.styles[lineFidx];
+            if (lineStyle) fillColor = lineStyle.color;
+          }
+          const markerEl = drawNodeShape(g, style.nodeShape, px, py, r, fillColor, state.background, 1.5);
           markerEl.setAttribute("data-fidx", fIdx);
-          markerRects.push([px-style.nodeRadius,py-style.nodeRadius,px+style.nodeRadius,py+style.nodeRadius]);
+          markerRects.push([px-r,py-r,px+r,py+r]);
         }
       });
     });
@@ -1730,8 +2382,18 @@
       if (isPointish(feat.geomType)){
         pointNodes.filter(p=>p.featureIdx===fIdx).forEach(({node})=>{
           const [px,py]=toScreen(t,node.x,node.y);
-          const placed = placeLabel(px, py, style.nodeRadius, rawName, effStyle, occupied);
-          const txt = svgEl("text", Object.assign({x:placed.x,y:placed.y,"text-anchor":placed.anchor,"data-fidx":fIdx,"data-label":"1"}, textAttrs));
+          let placed, rotateDeg=null;
+          if (effStyle.labelRotate && node.edges && node.edges.length>0){
+            const edge = node.edges[0];
+            const other = edge.a===node ? edge.b : edge.a;
+            rotateDeg = uprightAngleDeg(screenAngleBetweenNodes(t, node, other));
+            placed = placeRotatedLabel(px, py, effectiveNodeRadius(style), rawName, effStyle, occupied, rotateDeg*Math.PI/180);
+          } else {
+            placed = placeLabel(px, py, effectiveNodeRadius(style), rawName, effStyle, occupied);
+          }
+          const attrs = Object.assign({x:placed.x,y:placed.y,"text-anchor":placed.anchor,"data-fidx":fIdx,"data-label":"1"}, textAttrs);
+          if (rotateDeg!==null) attrs.transform = `rotate(${rotateDeg.toFixed(2)},${placed.x},${placed.y})`;
+          const txt = svgEl("text", attrs);
           txt.textContent = rawName;
           g.appendChild(txt);
         });
@@ -1739,18 +2401,31 @@
         const seqs = lineSequences.filter(s=>s.featureIdx===fIdx);
         seqs.forEach(seq=>{
           if (seq.nodeIds.length===0) return;
-          let lx, ly;
+          let lx, ly, segAId=null, segBId=null;
           if (seq.closed){
             let sx=0, sy=0;
             seq.nodeIds.forEach(id=>{ sx+=nodes[id].x; sy+=nodes[id].y; });
             lx = sx/seq.nodeIds.length; ly = sy/seq.nodeIds.length;
+            if (seq.nodeIds.length>=2){ segAId=seq.nodeIds[0]; segBId=seq.nodeIds[1]; }
           } else {
             const midIdx = Math.floor(seq.nodeIds.length/2);
             lx = nodes[seq.nodeIds[midIdx]].x; ly = nodes[seq.nodeIds[midIdx]].y;
+            if (seq.nodeIds.length>=2){
+              segAId = seq.nodeIds[midIdx];
+              segBId = seq.nodeIds[midIdx+1]!==undefined ? seq.nodeIds[midIdx+1] : seq.nodeIds[midIdx-1];
+            }
           }
           const [px,py] = toScreen(t, lx, ly);
-          const placed = placeLabel(px, py, 3, rawName, effStyle, occupied);
-          const txt = svgEl("text", Object.assign({x:placed.x,y:placed.y,"text-anchor":placed.anchor,"data-fidx":fIdx,"data-label":"1"}, textAttrs));
+          let placed, rotateDeg=null;
+          if (effStyle.labelRotate && segAId!=null && segBId!=null && segAId!==segBId){
+            rotateDeg = uprightAngleDeg(screenAngleBetweenNodes(t, nodes[segAId], nodes[segBId]));
+            placed = placeRotatedLabel(px, py, 3, rawName, effStyle, occupied, rotateDeg*Math.PI/180);
+          } else {
+            placed = placeLabel(px, py, 3, rawName, effStyle, occupied);
+          }
+          const attrs = Object.assign({x:placed.x,y:placed.y,"text-anchor":placed.anchor,"data-fidx":fIdx,"data-label":"1"}, textAttrs);
+          if (rotateDeg!==null) attrs.transform = `rotate(${rotateDeg.toFixed(2)},${placed.x},${placed.y})`;
+          const txt = svgEl("text", attrs);
           txt.textContent = rawName;
           g.appendChild(txt);
         });
@@ -1784,7 +2459,7 @@
     selectedLayer = fIdx;
     expandedLayer = fIdx;
     selectedSegment = null;
-    if (fIdx !== null) openRightSection("style");
+    if (fIdx !== null) openLeftSection("style");
     renderLegend();
     runPipeline();
     if (fIdx !== null){
@@ -1797,7 +2472,7 @@
     selectedLayer = fIdx;
     expandedLayer = fIdx;
     selectedSegment = {fIdx, segKey:key};
-    openRightSection("style");
+    openLeftSection("style");
     renderLegend();
     runPipeline();
     const row = document.querySelector(".layer-row-main.selected");
@@ -1827,6 +2502,7 @@
     // the rest of the app down with it — fall back to a plain message.
     try{
     state.order.forEach((fIdx, pos) => {
+      if (currentDuplicateOf.has(fIdx)) return; // merged into another line this render — not its own row
       const f = feats[fIdx];
       const style = state.styles[fIdx];
       const row = document.createElement("div");
@@ -1999,17 +2675,29 @@
 
     const nodeGrp = document.createElement("div");
     nodeGrp.className = "grp";
+    // Radius follows the central Node size by default (style.customNode===
+    // false); the slider shows/edits the layer's own value only once that's
+    // switched on, same inherit-or-override rule as the Label group below.
+    const dispRadius = style.customNode ? style.nodeRadius : state.globalNodeRadius;
     nodeGrp.innerHTML = `<div class="grp-title">${point?"Station style":"Node style"}</div>
       <div class="chk-field"><input type="checkbox" class="fShowNodes" ${style.showNodes?"checked":""}><label>Show ${point?"station markers":"junction/endpoint dots"}</label></div>
-      <div class="inline-field"><label>Radius</label><input type="range" min="2" max="10" step="0.5" value="${style.nodeRadius}" class="fRadius"></div>
+      <div class="chk-field"><input type="checkbox" class="fCustomNode" ${style.customNode?"checked":""}><label>Custom size for this layer (otherwise follows the central Node size)</label></div>
+      <div class="inline-field"><label>Radius</label><input type="range" min="2" max="10" step="0.5" value="${dispRadius}" class="fRadius" ${style.customNode?"":"disabled"}></div>
       <div class="inline-field"><label>Shape</label>
         <select class="fShape">
           <option value="circle" ${style.nodeShape==="circle"?"selected":""}>Circle</option>
           <option value="square" ${style.nodeShape==="square"?"selected":""}>Square</option>
         </select>
       </div>`;
+    const fRadius = nodeGrp.querySelector(".fRadius");
     nodeGrp.querySelector(".fShowNodes").addEventListener("change", e=>{ style.showNodes = e.target.checked; runPipeline(); });
-    nodeGrp.querySelector(".fRadius").addEventListener("input", e=>{ style.nodeRadius = parseFloat(e.target.value); runPipeline(); });
+    nodeGrp.querySelector(".fCustomNode").addEventListener("change", e=>{
+      style.customNode = e.target.checked;
+      fRadius.disabled = !style.customNode;
+      fRadius.value = style.customNode ? style.nodeRadius : state.globalNodeRadius;
+      runPipeline();
+    });
+    fRadius.addEventListener("input", e=>{ style.nodeRadius = parseFloat(e.target.value); runPipeline(); });
     nodeGrp.querySelector(".fShape").addEventListener("change", e=>{ style.nodeShape = e.target.value; runPipeline(); });
     body.appendChild(nodeGrp);
 
@@ -2027,7 +2715,7 @@
       <div class="chk-field"><input type="checkbox" class="fShowLabel" ${style.showLabel?"checked":""}><label>Show label</label></div>
       <div class="chk-field"><input type="checkbox" class="fCustomLabel" ${style.customLabel?"checked":""}><label>Custom style for this layer (otherwise follows the central Label style)</label></div>
       <div class="labelStyleControls">
-        <div class="inline-field"><label>Size</label><input type="range" min="8" max="18" step="0.5" value="${dispStyle.labelSize}" class="fLabelSize"></div>
+        <div class="inline-field"><label>Size</label><input type="range" min="4" max="18" step="0.5" value="${dispStyle.labelSize}" class="fLabelSize"></div>
         <div class="inline-field"><label>Color</label><input type="color" class="fLabelColor" value="${dispStyle.labelColor}"></div>
         <div class="inline-field"><label>Style</label>
           <div class="styleToggleBtns">
@@ -2044,9 +2732,11 @@
         </div>
         <div class="inline-field"><label>Buffer width</label><input type="range" min="0" max="4" step="0.5" value="${dispStyle.labelBufferWidth}" class="fBufferWidth"></div>
         <div class="inline-field"><label>Buffer color</label><input type="color" class="fBufferColor" value="${dispStyle.labelBufferColor}"></div>
+        <div class="chk-field"><input type="checkbox" class="fLabelRotate" ${dispStyle.labelRotate?"checked":""}><label>Rotate labels along line</label></div>
       </div>
       <div class="hint">Buffer draws a halo/outline behind the text (like QGIS label buffers) &mdash; useful for readability over busy backgrounds.</div>
       <div class="hint">Fonts have full Unicode/Indic support (Malayalam via <a href="https://smc.org.in/" target="_blank" rel="noopener" style="color:var(--accent);">SMC</a>). See the About panel for font credits.</div>`;
+    if (typeof wrapHintsWithToggle === "function") wrapHintsWithToggle(labelGrp);
     const styleControlsEl = labelGrp.querySelector(".labelStyleControls");
     function setLabelControlsDisabled(disabled){
       styleControlsEl.querySelectorAll("input, select, button").forEach(el=>{ el.disabled = disabled; });
@@ -2075,6 +2765,7 @@
     labelGrp.querySelector(".fBufferWidth").addEventListener("input", e=>{ style.labelBufferWidth = parseFloat(e.target.value); runPipeline(); });
     labelGrp.querySelector(".fBufferColor").addEventListener("input", e=>{ style.labelBufferColor = e.target.value; runPipeline(); });
     enhanceColorInput(labelGrp.querySelector(".fBufferColor"));
+    labelGrp.querySelector(".fLabelRotate").addEventListener("change", e=>{ style.labelRotate = e.target.checked; runPipeline(); });
     body.appendChild(labelGrp);
 
     return body;
@@ -2102,9 +2793,12 @@
         styles: feats.map(f=>defaultStyleFor(f)),
         order: feats.map(f=>f.idx),
         background: document.getElementById("bgColor").value || "#0c111d",
-        globalLabelStyle: defaultGlobalLabelStyle()
+        globalLabelStyle: defaultGlobalLabelStyle(),
+        globalNodeRadius: 5
       };
       if (typeof syncGlobalLabelUI === "function") syncGlobalLabelUI();
+      if (typeof syncGlobalNodeUI === "function") syncGlobalNodeUI();
+      if (typeof populateDupRouteProps === "function") populateDupRouteProps(feats);
       expandedLayer = null;
       selectedLayer = null;
       selectedSegment = null;
@@ -2183,12 +2877,25 @@
     debouncedRun();
   });
   document.getElementById("crossRouteTol").addEventListener("input", e=>{
-    document.getElementById("crossRouteTolVal").textContent = parseFloat(e.target.value).toFixed(1)+"%";
+    updateCrossRouteTolLabel();
+    invalidateSegmentOverrides();
+    resetZoom("both");
+    debouncedRun();
+  });
+  document.getElementById("dupRouteTol").addEventListener("input", e=>{
+    updateDupRouteTolLabel();
+    invalidateSegmentOverrides();
+    resetZoom("both");
+    debouncedRun();
+  });
+  document.getElementById("dupRouteProp").addEventListener("change", ()=>{
     invalidateSegmentOverrides();
     resetZoom("both");
     debouncedRun();
   });
   document.getElementById("bundleRoutes").addEventListener("change", ()=>{ runPipeline(); });
+  document.getElementById("bundleJunctions").addEventListener("change", ()=>{ runPipeline(); });
+  document.getElementById("gMatchLineColor").addEventListener("change", ()=>{ runPipeline(); });
   document.getElementById("styleMode").addEventListener("change", ()=>{ resetZoom("schem"); debouncedRun(); });
 
   document.getElementById("downloadSvg").addEventListener("click", ()=>{
@@ -2242,79 +2949,161 @@
     img.src = url;
   });
 
-  // ---------- Wiring: left icon rail + drawer (Shape, Help) ----------
+  // ---------- Wiring: left icon rail + drawer (Shape, Style & layers, Help) ----------
   const drawer = document.getElementById("drawer");
-  // #railStyle physically lives on the left rail but controls the right-hand
-  // drawer, so it's excluded here and wired separately below.
-  const leftRailBtns = document.querySelectorAll(".iconrail .railBtn[data-sec]:not(#railStyle)");
+  const leftRailBtns = document.querySelectorAll(".iconrail .railBtn[data-sec]");
   const leftDrawerSections = drawer.querySelectorAll("section");
   const panelsGrid = document.getElementById("panelsGrid");
   const origPanel = document.getElementById("origPanel");
   const schemPanel = document.getElementById("schemPanel");
 
-  function showLeftSection(sec){
-    activeLeftSection = (activeLeftSection===sec) ? null : sec;
+  function applyLeftSection(){
     drawer.classList.toggle("open", activeLeftSection!==null);
-    leftRailBtns.forEach(b=>b.classList.toggle("active", b.getAttribute("data-sec")===activeLeftSection));
+    leftRailBtns.forEach(b=>{
+      const isActive = b.getAttribute("data-sec")===activeLeftSection;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-pressed", String(isActive));
+    });
     leftDrawerSections.forEach(s=>s.classList.toggle("active", s.getAttribute("data-sec")===activeLeftSection));
-    // Only one side panel open at a time — opening this one closes Style & Layers.
-    if (activeLeftSection!==null && activeRightSection!==null){
-      activeRightSection = null;
-      applyRightSection();
-    }
-  }
-  leftRailBtns.forEach(b=>b.addEventListener("click", ()=>showLeftSection(b.getAttribute("data-sec"))));
-
-  // ---------- Wiring: Style & layers (icon on the left rail, content in the right-hand drawer) ----------
-  const drawerRight = document.getElementById("drawerRight");
-  const rightRailBtns = document.querySelectorAll("#railStyle");
-  const rightDrawerSections = drawerRight.querySelectorAll("section");
-
-  function applyRightSection(){
-    drawerRight.classList.toggle("open", activeRightSection!==null);
-    rightRailBtns.forEach(b=>b.classList.toggle("active", b.getAttribute("data-sec")===activeRightSection));
-    rightDrawerSections.forEach(s=>s.classList.toggle("active", s.getAttribute("data-sec")===activeRightSection));
-    // Only one side panel open at a time — opening this one closes the left drawer.
-    if (activeRightSection!==null && activeLeftSection!==null){
-      activeLeftSection = null;
-      drawer.classList.remove("open");
-      leftRailBtns.forEach(b=>b.classList.remove("active"));
-      leftDrawerSections.forEach(s=>s.classList.remove("active"));
-    }
   }
   // Toggle (used by the rail icon itself — click again to close).
-  function showRightSection(sec){
-    activeRightSection = (activeRightSection===sec) ? null : sec;
-    applyRightSection();
+  function showLeftSection(sec){
+    activeLeftSection = (activeLeftSection===sec) ? null : sec;
+    applyLeftSection();
   }
   // Force-open (used when selecting something on the canvas — must always
   // reveal the style panel, never close it if it happened to be open already).
-  function openRightSection(sec){
-    activeRightSection = sec;
-    applyRightSection();
+  function openLeftSection(sec){
+    activeLeftSection = sec;
+    applyLeftSection();
   }
-  rightRailBtns.forEach(b=>b.addEventListener("click", ()=>showRightSection(b.getAttribute("data-sec"))));
+  leftRailBtns.forEach(b=>b.addEventListener("click", ()=>showLeftSection(b.getAttribute("data-sec"))));
 
-  // ---------- Wiring: start screen (Data & Shape) ----------
-  // The Shape card lives in exactly one place at a time: the Data modal while
-  // it's open, or the left drawer's Shape section once it's closed — same DOM
-  // node relocated (no duplicate inputs/IDs), so both entry points always show
-  // live, in-sync controls.
+  // With as many controls as the Shape/Style panels now have, showing every
+  // slider/checkbox's full explanation inline pushed the actual controls
+  // into a scroll of their own. Each .hint now stays collapsed until its
+  // preceding (i) button is clicked, rather than always showing. Marks each
+  // wrapped hint so re-running this on a rebuilt panel (per-layer groups
+  // re-render their innerHTML each time) doesn't add a second button.
+  // .noCollapse opts specific functional/status hints (not explanations)
+  // out of this entirely — they stay visible like before.
+  // Places the (i) button on the same line as the option it explains, right-aligned,
+  // instead of inserting it as a standalone line before the hint. Walks back over a
+  // few preceding siblings (hints can trail more than one row, e.g. a shared Buffer
+  // or Font hint) looking for a row shape it recognizes:
+  //  - .inline-field / .chk-field / .rowbtns / <summary> are already flex rows, so
+  //    appending the button there and pushing it with margin-left:auto lands it flush
+  //    right without disturbing the row's existing children.
+  //  - label.field (the Shape drawer's "Label 1.5%" style rows, which aren't flex)
+  //    floats the button to the row's right edge instead.
+  //  - if nothing recognizable turns up within a few siblings, it falls back to a
+  //    standalone right-aligned line right before the hint, same as before.
+  function attachInfoButton(hintEl, btn){
+    // A section-intro hint (e.g. "Applies to every layer...") is typically the
+    // very first child of an accordion's .accBody, with nothing to walk back
+    // to inside that container -- the option it explains is the whole section,
+    // so attach it to that <details>'s <summary> line instead.
+    if (!hintEl.previousElementSibling && hintEl.parentElement && hintEl.parentElement.classList.contains("accBody")){
+      const details = hintEl.parentElement.parentElement;
+      const summary = details && details.tagName === "DETAILS" ? details.querySelector(":scope > summary") : null;
+      if (summary){
+        summary.appendChild(btn);
+        btn.classList.add("infoBtnFlex");
+        return;
+      }
+    }
+    let walk = hintEl.previousElementSibling;
+    let steps = 0;
+    while (walk && steps < 4){
+      if (walk.classList && (walk.classList.contains("inline-field") || walk.classList.contains("chk-field") || walk.classList.contains("rowbtns"))){
+        walk.appendChild(btn);
+        btn.classList.add("infoBtnFlex");
+        return;
+      }
+      if (walk.tagName === "SUMMARY"){
+        walk.appendChild(btn);
+        btn.classList.add("infoBtnFlex");
+        return;
+      }
+      if (walk.tagName === "LABEL" && walk.classList && walk.classList.contains("field")){
+        walk.appendChild(btn);
+        btn.classList.add("infoBtnFloat");
+        return;
+      }
+      walk = walk.previousElementSibling;
+      steps++;
+    }
+    hintEl.parentNode.insertBefore(btn, hintEl);
+    btn.classList.add("infoBtnBlock");
+  }
+  let hintIdCounter = 0;
+  function wrapHintsWithToggle(root){
+    (root || document).querySelectorAll(".hint:not(.hintWrapped):not(.noCollapse)").forEach(hintEl=>{
+      hintEl.classList.add("hintWrapped");
+      // Give the hint a stable id so its (i) button can reference it via
+      // aria-controls -- the button no longer necessarily sits right next to
+      // the hint in the DOM (it's embedded in whatever row it explains), so
+      // this is how a screen reader (or anything else) finds the pairing.
+      if (!hintEl.id) hintEl.id = "hint-auto-" + (++hintIdCounter);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "infoBtn";
+      btn.textContent = "i";
+      btn.setAttribute("aria-label", "More info");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", hintEl.id);
+      btn.addEventListener("click", ()=>{
+        const isOpen = hintEl.classList.toggle("open");
+        btn.setAttribute("aria-expanded", String(isOpen));
+      });
+      attachInfoButton(hintEl, btn);
+    });
+  }
+  wrapHintsWithToggle(document);
+
+  // ---------- Wiring: start screen (Data & Shape, two-step wizard) ----------
+  // The Shape card lives in exactly one place at a time: the Data modal's
+  // step 2 while it's open, or the left drawer's Shape section once it's
+  // closed — same DOM node relocated (no duplicate inputs/IDs), so both
+  // entry points always show live, in-sync controls.
+  // Split into two steps (Data, then Shape) because with duplicate-route
+  // merge and bundling added alongside the original sliders, both cards
+  // side-by-side no longer fit without an awkward internal scroll that hid
+  // some Shape controls entirely depending on viewport height.
   const startOverlay = document.getElementById("startOverlay");
   const shapeCard = document.getElementById("shapeCard");
   const shapeModalSlot = document.getElementById("shapeModalSlot");
   const shapeDrawerSlot = document.getElementById("shapeDrawerSlot");
+  const startStep1 = document.getElementById("startStep1");
+  const startStep2 = document.getElementById("startStep2");
+  const stepIndicator = document.getElementById("stepIndicator");
+  const startBackBtn = document.getElementById("startBackBtn");
   const startNextBtn = document.getElementById("startNextBtn");
   const startNextHint = document.getElementById("startNextHint");
+  let startStep = 1;
   function updateStartNextHint(){
-    startNextHint.textContent = state.rawFeatures ? "" : "Load, paste, or fetch some data first.";
+    startNextHint.textContent = (startStep===1 && !state.rawFeatures) ? "Load, paste, or fetch some data first." : "";
   }
-  function openStartScreen(){ startOverlay.classList.add("open"); shapeModalSlot.appendChild(shapeCard); updateStartNextHint(); }
+  function showStartStep(n){
+    startStep = n;
+    startStep1.style.display = n===1 ? "" : "none";
+    startStep2.style.display = n===2 ? "" : "none";
+    startBackBtn.style.display = n===2 ? "" : "none";
+    startNextBtn.textContent = n===2 ? "Done" : "Next →";
+    stepIndicator.textContent = n===2 ? "Step 2 of 2 · Shape" : "Step 1 of 2 · Data";
+    updateStartNextHint();
+  }
+  function openStartScreen(){ startOverlay.classList.add("open"); shapeModalSlot.appendChild(shapeCard); showStartStep(1); }
   function closeStartScreen(){ startOverlay.classList.remove("open"); shapeDrawerSlot.appendChild(shapeCard); }
   document.getElementById("railData").addEventListener("click", openStartScreen);
   document.getElementById("closeStart").addEventListener("click", closeStartScreen);
+  startBackBtn.addEventListener("click", ()=>{ showStartStep(1); });
   startNextBtn.addEventListener("click", ()=>{
-    if (!state.rawFeatures){ updateStartNextHint(); return; }
+    if (startStep===1){
+      if (!state.rawFeatures){ updateStartNextHint(); return; }
+      showStartStep(2);
+      return;
+    }
     closeStartScreen();
   });
   startOverlay.addEventListener("click", e=>{ if (e.target===startOverlay) closeStartScreen(); });
@@ -2342,8 +3131,8 @@
     origPanel.classList.toggle("insetExpanded", mapLayout==="inset" && insetExpanded && !insetHidden);
     panelsGrid.classList.toggle("hasInsetExpanded", mapLayout==="inset" && insetExpanded && !insetHidden);
 
-    insetEyeBtn.innerHTML = insetHidden ? "&#128064;" : "&#128065;";
-    insetEyeBtn.title = insetHidden ? "Show inset" : "Hide inset";
+    insetEyeBtn.innerHTML = insetHidden ? "&#8862;" : "&times;";
+    insetEyeBtn.title = insetHidden ? "Show inset" : "Close inset";
     insetEyeBtn.setAttribute("aria-label", insetEyeBtn.title);
     insetExpandBtn.innerHTML = insetExpanded ? "&#9703;" : "&#9974;";
     insetExpandBtn.title = insetExpanded ? "Collapse back to mini-map" : "Expand inset to full screen";
@@ -2470,7 +3259,7 @@
     const feats = state.rawFeatures;
     const pointStyles = feats ? feats.map((f,i)=>({f, style:state.styles[i]})).filter(x=>x.f && isPointish(x.f.geomType)) : [];
     bulkBtns.style.display = pointStyles.length >= 2 ? "flex" : "none";
-    if (pointStyles.length === 0) return;
+    if (pointStyles.length === 0) { btn.setAttribute("aria-pressed", "false"); return; }
     const allVisible = pointStyles.every(x=>x.style.showLabel);
     btn.textContent = allVisible ? "Hide all station labels" : "Show all station labels";
     btn.title = allVisible ? "Hide labels on every point layer" : "Show labels on every point layer";
@@ -2493,6 +3282,7 @@
   const gFont = document.getElementById("gFont");
   const gBufferWidth = document.getElementById("gBufferWidth");
   const gBufferColor = document.getElementById("gBufferColor");
+  const gLabelRotate = document.getElementById("gLabelRotate");
   function syncGlobalLabelUI(){
     const gs = state.globalLabelStyle;
     gLabelSize.value = gs.labelSize;
@@ -2508,6 +3298,7 @@
     gBufferWidth.value = gs.labelBufferWidth;
     gBufferColor.value = gs.labelBufferColor;
     refreshColorSwatch(gBufferColor);
+    gLabelRotate.checked = gs.labelRotate;
   }
   gLabelSize.addEventListener("input", e=>{ state.globalLabelStyle.labelSize = parseFloat(e.target.value); runPipeline(); });
   gLabelColor.addEventListener("input", e=>{ state.globalLabelStyle.labelColor = e.target.value; runPipeline(); });
@@ -2519,6 +3310,17 @@
   gBufferWidth.addEventListener("input", e=>{ state.globalLabelStyle.labelBufferWidth = parseFloat(e.target.value); runPipeline(); });
   gBufferColor.addEventListener("input", e=>{ state.globalLabelStyle.labelBufferColor = e.target.value; runPipeline(); });
   enhanceColorInput(gBufferColor);
+  gLabelRotate.addEventListener("change", e=>{ state.globalLabelStyle.labelRotate = e.target.checked; runPipeline(); });
+
+  // ---------- Wiring: central Node style ----------
+  // Applies to every layer with customNode===false (the default). Layers
+  // that opted into their own size via the per-layer "Custom size for this
+  // layer" toggle are untouched by this.
+  const gNodeRadius = document.getElementById("gNodeRadius");
+  function syncGlobalNodeUI(){
+    gNodeRadius.value = state.globalNodeRadius;
+  }
+  gNodeRadius.addEventListener("input", e=>{ state.globalNodeRadius = parseFloat(e.target.value); runPipeline(); });
 
   const importStyleInput = document.getElementById("importStyleInput");
   document.getElementById("importStyleBtn").addEventListener("click", ()=>importStyleInput.click());
@@ -2829,7 +3631,7 @@
   function updateDiagnosticsBadge(stats){
     const badge = document.getElementById("diagBadge");
     if (!badge) return;
-    const total = (stats.mergedClusters||0) + (stats.snappedCount||0);
+    const total = (stats.mergedClusters||0) + (stats.snappedCount||0) + (stats.duplicatesMerged||0);
     const risky = (stats.riskyMerges||0) + (stats.riskyCount||0);
     if (total === 0){ badge.style.display = "none"; if (openPopoverAnchorEl===badge) closeAnyPopover(); return; }
     badge.style.display = "inline-flex";
@@ -2840,6 +3642,7 @@
   }
   function renderDiagPopoverContent(pop, stats){
     const lines = [];
+    if (stats.duplicatesMerged) lines.push(`${stats.duplicatesMerged} duplicate line${stats.duplicatesMerged===1?"":"s"} merged into another route`);
     if (stats.mergedClusters) lines.push(`${stats.mergedClusters} node cluster${stats.mergedClusters===1?"":"s"} merged (${stats.mergedNodeCount} point${stats.mergedNodeCount===1?"":"s"} folded in)`);
     if (stats.snappedCount) lines.push(`${stats.snappedCount} stop${stats.snappedCount===1?"":"s"} snapped onto a nearby line`);
     const risky = (stats.riskyMerges||0) + (stats.riskyCount||0);
@@ -2875,6 +3678,7 @@
       styles: state.styles.map(s=>JSON.parse(JSON.stringify(s))),
       order: state.order.slice(),
       globalLabelStyle: JSON.parse(JSON.stringify(state.globalLabelStyle)),
+      globalNodeRadius: state.globalNodeRadius,
       background: state.background
     };
   }
@@ -2883,10 +3687,12 @@
     state.styles = snap.styles.map(s=>JSON.parse(JSON.stringify(s)));
     state.order = snap.order.slice();
     state.globalLabelStyle = JSON.parse(JSON.stringify(snap.globalLabelStyle));
+    state.globalNodeRadius = snap.globalNodeRadius;
     state.background = snap.background;
     const bg = document.getElementById("bgColor");
     if (bg){ bg.value = snap.background; refreshColorSwatch(bg); }
     syncGlobalLabelUI();
+    syncGlobalNodeUI();
     refreshColorSwatch(document.getElementById("gLabelColor"));
     refreshColorSwatch(document.getElementById("gBufferColor"));
     renderLegend();
