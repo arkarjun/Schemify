@@ -8,6 +8,8 @@ No server, no build step, no install: it's a single HTML file.
 
 🔗 **Live demo:** https://arkarjun.github.io/Schemify/
 📦 **Source:** https://github.com/arkarjun/Schemify
+📖 **Tutorial:** [TUTORIAL.md](./TUTORIAL.md) — a full walkthrough of every feature, also linked from
+the in-app header, footer, and Help section.
 
 ## What it does
 
@@ -148,10 +150,58 @@ corridors** Shape checkbox (off by default) draws each route sharing an edge as 
 parallel line instead, spaced by stroke width so thicker lines get more room. Edges are grouped
 into corridor clusters first, so a route's lane stays fixed for the whole physically-connected
 stretch it's part of — its offset only moves where it actually joins or leaves a corridor, not
-because some other route nearby did. It's still a first-cut approach — each shared stretch is
+because some other route nearby did. The same checkbox also covers routes that were never merged
+into shared nodes at all: two lines that simply run close and near-parallel for a sustained stretch
+get bundled into the same lane system too, detected independently of the node graph so it can't
+disturb topology, snapping, or duplicate-route matching. Where a route enters or leaves either kind
+of bundle mid-route, a short curved fillet through the junction's true position eases the lane
+change instead of showing a sharp kink. It's still a first-cut approach — each shared stretch is
 offset independently rather than through a full curve-smoothed bundling solver, so a genuine bend
-in the corridor itself can show a small facet rather than a smooth curve. (Feedback from a working
-transit cartographer, July 2026.)
+in the corridor itself (as opposed to its start/end) can show a small facet rather than a smooth
+curve. (Feedback from a working transit cartographer, July 2026.)
+
+**Equidistant nodes** (Shape, off by default) ignores real-world distance between stops entirely and
+spaces every one the same schematic distance apart — closer to a classic hand-drawn diagram (think
+the Vignelli-era NYC subway map) than a geographically-proportional schematic. Angle snapping,
+junction resolution, and overlap spacing all still run on top of it unchanged.
+
+**Label orientation** (central Label style, and per-layer) replaced the old "Rotate labels along
+line" on/off toggle with four explicit modes: Horizontal (the default), Follow line angle (a label
+angles to match the line it's on, falling back to horizontal with nothing to follow), Vertical, and
+Inclined. The last two force every label to one fixed angle regardless of the line underneath it,
+for when a busy map reads better with one consistent label style than with each one following its
+own line.
+
+**Split view** turns the schematic panel into a set of straight per-route line diagrams — the kind
+of single-line station listing a transit agency publishes for one line at a time — instead of the
+geographic octilinear map. Switch between them with the **Map View** dropdown in the schematic
+panel's header (Geographically orientated / Split Straight Lines); a control bar appears with a
+"Group by" dropdown (populated from whatever properties the loaded data has — when several route
+geometries share one group's value, most often the same line exported once per direction, only the
+single most detailed one is kept as that group's line, so a directional duplicate never shows up as
+a second overlapping row), a Horizontal/Vertical orientation switch (default Horizontal — Vertical
+arranges lines as side-by-side columns instead of stacked rows), a Label orientation switch
+(independent of the main map's, defaulting to Horizontal), and a Lines dropdown to filter which
+routes are shown (reads "All", the one line's name when exactly one is selected, or "Multiple" when
+more than one but not all are). Stations are spaced evenly by count
+rather than by real distance (a ladder diagram, not a scaled-down map), with the gap between stops
+and the thickness of each row both sized off the longest label actually on screen so text never
+overlaps regardless of how the orientation controls are set. It works entirely off each route's own
+topology (which stop comes after which), so it never touches the main map's data or layout —
+switching it on and back off leaves everything else exactly as it was. A route with no recognizable
+named stops falls back to showing every digitized vertex as an unlabeled tick, and a line missing
+the chosen grouping property lands in one shared "Ungrouped" row rather than being
+dropped.
+
+Sustained-parallelism bundling, junction fillets, and importance-ordered label placement (further
+up this README) took inspiration from reviewing [Portolan](https://github.com/alexwohlbruck/portolan),
+an open-source GTFS-to-schematic-map pipeline, to see what approaches were worth adapting for
+Schemify's own architecture. Split view's "one row per line" idea was likewise prompted by
+[legible-cities](https://github.com/richc117/legible-cities) (OpenSchematicMaps), another open-source
+GTFS schematic-map/animation pipeline, whose player has its own "Linear" view unfolding a network
+into one sortable row per line — Schemify's version is built independently on top of its own topology
+model, with its own grouping-by-attribute and multi-select controls, but the idea of offering a
+line-diagram view alongside the geographic schematic came from seeing it there first.
 
 ## Status / roadmap
 
@@ -244,10 +294,39 @@ transit cartographer, July 2026.)
       a whole section), floated to the row's right edge for the plain text-label rows in the Shape
       drawer, and linked to its hint via `aria-controls` either way so the pairing is explicit for
       assistive tech too, not just visual proximity
+- [x] Importance-ordered label placement: labels are placed busiest-junction-first (by graph degree)
+      rather than in feature/layer draw order, so a high-connectivity interchange gets first pick of
+      a clean position instead of losing it to whichever minor stop happened to load first
+- [x] Geometry-quality regression checks (test-only, no UI): every build is now checked for same-route
+      self-intersections (a line's own path crossing itself, which should never happen) and junction
+      angle-slot collisions (edges landing on the same snapped angle after the resolver already tried
+      to fix it) — surfaces regressions and confirms known limitations like the angle-slot one above
+      are measurable, without changing what's rendered
+- [x] Sustained-parallelism corridor bundling (opt-in, part of Bundle shared corridors): two routes
+      that run close and near-parallel for a genuinely sustained stretch — without ever sharing a
+      digitized point — now get offset into parallel lanes too, the same way routes that already
+      share an edge do. This runs as an independent detection stage on top of the existing shared-edge
+      bundler (a momentary near-miss between two otherwise-unrelated routes is deliberately not
+      treated as a corridor), so the two mechanisms coexist without interfering.
+- [x] Junction fillets at corridor forks (opt-in, part of Bundle shared corridors): where a
+      sustained-parallelism corridor bundle above begins or ends mid-route, the lateral offset now
+      eases in/out through a short curve through the junction's true position, instead of the two
+      straight offset segments meeting at a visible kink
+- [x] Equidistant nodes (opt-in Shape checkbox): spaces every stop the same schematic distance apart
+      instead of scaling by real-world distance, for a hand-drawn-diagram look
+- [x] Label orientation (central Label style, plus per-layer override): the old "Rotate labels along
+      line" on/off toggle is now a four-way choice — Horizontal (default), Follow line angle,
+      Vertical, or Inclined — so a busy map can force one consistent label angle instead of one per line
+- [x] Split view: an alternate schematic-panel mode that renders each route (or group of routes
+      sharing an attribute value, e.g. inbound/outbound of one line) as its own straight line diagram
+      with evenly-spaced, by-count station ticks, independent of the geographic layout. Configurable
+      grouping attribute, Horizontal/Vertical orientation, its own Label orientation control, and a
+      multi-select Lines filter to compare just a subset of routes at a time
 - [ ] Full optimization-based (non-heuristic) angle solving, for junctions with more connections
       than available angle slots
 - [ ] Curve-smoothed route bundling through corridor bends (current version offsets each shared
-      segment independently, which can show a small facet at a genuine bend in the corridor)
+      segment independently, which can show a small facet at a genuine bend in the corridor; the
+      new junction fillets above smooth a corridor's entry/exit points but not bends within it)
 - [ ] Segment-length equalization: the solver currently only enforces a minimum edge length, not
       even spacing between stations
 - [ ] Saving/loading full map projects (data + style together)

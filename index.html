@@ -183,6 +183,20 @@
   .brand{display:flex; align-items:center; gap:10px;}
   .brand img{height:36px; width:auto; display:block; flex-shrink:0;}
   .phtools{display:flex; align-items:center; gap:4px;}
+  .splitViewBar{
+    flex-shrink:0; display:flex; align-items:center; flex-wrap:wrap; gap:14px;
+    padding:8px 13px; border-bottom:1px solid var(--border); background:var(--panel2);
+  }
+  .splitViewBar .inline-field select{width:auto; min-width:110px;}
+  .selectLikeBtn{
+    display:inline-flex; align-items:center; gap:8px; width:auto; min-width:110px;
+    background:var(--panel2); color:var(--text); border:1px solid var(--border);
+    border-radius:7px; padding:6px 8px; font:inherit; font-size:12.5px; cursor:pointer; text-align:left;
+  }
+  .selectLikeBtn:hover{border-color:var(--accent);}
+  .selectLikeBtn .selectLikeVal{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .selectLikeBtn .caret{color:var(--muted); font-size:10px; line-height:1;}
+  .mapViewField select{width:auto; min-width:180px;}
   .phtools button{padding:2px 6px; font-size:12px; line-height:1.4;}
   .panel svg{cursor:grab;}
   .panel svg.grabbing{cursor:grabbing;}
@@ -328,7 +342,10 @@
       <p>An Open Source Schematization Tool by Geominds</p>
     </div>
   </div>
-  <button class="linklike" id="openAboutHeader" style="font-size:12.5px;">About</button>
+  <div style="display:flex; align-items:center; gap:14px;">
+    <a class="linklike" href="https://github.com/arkarjun/Schemify/blob/main/TUTORIAL.md" target="_blank" rel="noopener" style="font-size:12.5px;">Tutorial</a>
+    <button class="linklike" id="openAboutHeader" style="font-size:12.5px;">About</button>
+  </div>
 </header>
 
 <div class="modalOverlay" id="startOverlay">
@@ -407,6 +424,9 @@
 
           <div class="chk-field" style="margin-top:10px;"><input type="checkbox" id="bundleRoutes"><label for="bundleRoutes">Bundle shared corridors</label></div>
           <div class="hint">When two or more routes run the same stretch, draw them as offset parallel lines instead of one overlapping line. Spacing is based on each route's stroke width, so thicker lines get more room.</div>
+
+          <div class="chk-field" style="margin-top:10px;"><input type="checkbox" id="equidistantNodes"><label for="equidistantNodes">Equidistant nodes</label></div>
+          <div class="hint">Spaces every stop the same schematic distance apart, ignoring real-world distance between them &mdash; closer to a classic hand-drawn transit diagram (e.g. the Vignelli NYC subway map) than a geographically-proportional one. Angle snapping and overlap spacing still apply on top.</div>
         </div>
         </div>
       </div>
@@ -481,9 +501,16 @@
                 <div class="rowbtns" id="bulkLabelBtns" style="display:none;">
                   <button id="toggleAllLabels" type="button" aria-pressed="false">Show all station labels</button>
                 </div>
-                <div class="chk-field" style="margin:0;"><input type="checkbox" id="gLabelRotate" checked><label for="gLabelRotate">Rotate labels along line</label></div>
+                <div class="inline-field" style="margin:0;"><label for="gLabelRotate">Label orientation</label>
+                  <select id="gLabelRotate">
+                    <option value="follow">Follow line angle</option>
+                    <option value="flat" selected>Horizontal</option>
+                    <option value="vertical">Vertical</option>
+                    <option value="inclined">Inclined</option>
+                  </select>
+                </div>
               </div>
-              <div class="hint">Rotate angles a label to match the line it's on instead of always drawing it flat, closer to how printed transit maps set station names. Falls back to flat text for labels with no line to follow.</div>
+              <div class="hint">Follow line angle matches a label to the line it's on, closer to how printed transit maps set station names, falling back to horizontal for labels with no line to follow. Horizontal, Vertical, and Inclined instead force every label to that same fixed angle regardless of the line underneath it.</div>
               <div class="inline-field"><label>Size</label><input type="range" min="4" max="18" step="0.5" value="10.5" id="gLabelSize"></div>
               <div class="inline-field"><label>Color</label><input type="color" value="#e8ecf7" id="gLabelColor"></div>
               <div class="inline-field"><label>Style</label>
@@ -541,7 +568,9 @@
             At junctions with 3+ connections a perfect fit isn't always possible &mdash; this is a fast heuristic,
             not a full constraint solver, so busy junctions may land a few degrees off-grid.<br><br>
             Open <b>Style &amp; layers</b> (left rail icon) to recolor, re-weight, and relabel each layer &mdash; or a single segment &mdash; once you're happy with the shape.
-            Use the floating <b>Pan / Select / Text</b> tools on the schematic panel to switch between panning the map, selecting a layer or segment, and editing a label's text style.
+            Use the floating <b>Pan / Select / Text</b> tools on the schematic panel to switch between panning the map, selecting a layer or segment, and editing a label's text style.<br><br>
+            For a full walkthrough of every feature in Schemify &mdash; the Shape controls, Style &amp; layers, Split view, exporting, keyboard shortcuts, all of it &mdash; see the
+            <a href="https://github.com/arkarjun/Schemify/blob/main/TUTORIAL.md" target="_blank" rel="noopener" style="color:var(--accent);">full Tutorial</a> (opens in a new tab).
           </div>
         </div>
       </section>
@@ -572,6 +601,12 @@
             <button type="button" class="diagBadge popoverAnchor" id="diagBadge" title="Topology diagnostics" aria-label="Topology diagnostics">Diagnostics: 0</button>
           </span>
           <div class="phtools">
+            <div class="inline-field mapViewField" style="margin:0;"><label for="mapViewMode">Map View</label>
+              <select id="mapViewMode" title="Switch between the geographic schematic map and per-route line diagrams" aria-label="Map view mode">
+                <option value="geo">Geographically orientated</option>
+                <option value="split">Split Straight Lines</option>
+              </select>
+            </div>
             <button id="syncZoomBtn" class="iconbtn" title="Lock panel zoom/pan together" aria-label="Toggle sync zoom between panels" aria-pressed="true">&#128279;</button>
             <button id="resetViewBtn" class="iconbtn" title="Reset both panels to full extent" aria-label="Reset both panels to full extent">&#8635;</button>
             <div class="layoutSwitch" id="layoutSwitch">
@@ -581,6 +616,18 @@
             </div>
             <button class="iconbtn" id="downloadSvg" title="Download schematic as SVG" aria-label="Download schematic as SVG">SVG</button>
             <button class="iconbtn" id="downloadPng" title="Download schematic as PNG" aria-label="Download schematic as PNG">PNG</button>
+          </div>
+        </div>
+        <div class="splitViewBar" id="splitViewBar" style="display:none;">
+          <div class="inline-field" style="margin:0;"><label for="splitGroupProp">Group by</label><select id="splitGroupProp"><option value="">Load data first</option></select></div>
+          <div class="inline-field" style="margin:0;"><label for="splitOrientation">Orientation</label>
+            <select id="splitOrientation"><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select>
+          </div>
+          <div class="inline-field" style="margin:0;"><label for="splitLabelOrient">Label orientation</label>
+            <select id="splitLabelOrient"><option value="flat">Horizontal</option><option value="vertical">Vertical</option><option value="inclined">Inclined</option></select>
+          </div>
+          <div class="inline-field" style="margin:0;"><label for="splitLinesBtn">Lines</label>
+            <button type="button" class="selectLikeBtn popoverAnchor" id="splitLinesBtn" aria-haspopup="true" aria-label="Choose which lines to show"><span class="selectLikeVal">All</span><span class="caret" aria-hidden="true">&#9662;</span></button>
           </div>
         </div>
         <div class="panelwrap">
@@ -606,6 +653,7 @@
   <span class="sep">&middot;</span><a href="https://github.com/arkarjun/Schemify" target="_blank" rel="noopener">Source on GitHub</a>
   <span class="sep">&middot;</span><button class="linklike" id="openReportBug">Report a bug</button>
   <span class="sep">&middot;</span><button class="linklike" id="openReportFeature">Request a feature</button>
+  <span class="sep">&middot;</span><a href="https://github.com/arkarjun/Schemify/blob/main/TUTORIAL.md" target="_blank" rel="noopener">Tutorial</a>
   <span class="sep">&middot;</span><button class="linklike" id="openAbout">About</button>
 </footer>
 
@@ -990,6 +1038,110 @@
     }
     return samples;
   }
+  // Sustained-parallelism corridor detection (the "kiss rule", named for the
+  // technique used in transit-map pipelines that bundle GTFS routes sharing a
+  // corridor): two distinct routes' edges are only treated as a shared
+  // corridor -- and given a bundled offset at render time -- where they run
+  // near-parallel and within a fixed gap band for a genuinely sustained
+  // stretch, not wherever they happen to pass close for one segment. This is
+  // deliberately independent of the node graph: no merging happens here, so
+  // two lines can visually bundle as a corridor without ever being treated
+  // as the same physical point, keeping it decoupled from topology, snapping
+  // and duplicate-route detection (which already run their own, separate,
+  // node-affecting merges). Runs on each edge's true original coordinates
+  // (.ox/.oy, fixed at edge-build time and untouched by schematize()'s
+  // layout pass), for the same reason duplicate-route detection avoids
+  // already-simplified geometry: at city scale, simplified geometry can
+  // measure two genuinely-close routes as hundreds of metres apart.
+  //
+  // v1 approximation: rather than matching edges in sequence along a precise
+  // shared arc (which needs an ordered walk per corridor), any pair of
+  // qualifying edges is unioned transitively into a cluster, and the WHOLE
+  // cluster's combined edge length must clear the sustain floor. This is
+  // coarser than a strict contiguous-run check, but is enough to reject
+  // momentary near-misses (two lines glancing close for one short segment)
+  // while accepting real shared corridors, without needing a second
+  // sequence-matching pass. Known limitation: a corridor that later
+  // converges into an actual shared/merged node uses this system's own lane
+  // numbering up to that point, which isn't reconciled with the existing
+  // shared-edge bundling system's lane numbering past it.
+  function detectParallelCorridors(edges, diag){
+    const maxGap = Math.max(diag*0.006, 25);        // corridor gap ceiling (~street width)
+    const angleTolDeg = 25;                          // "near parallel" heading agreement
+    const minSustainLen = Math.max(diag*0.015, 50);  // must hold over a real stretch, not a glance
+
+    const n = edges.length;
+    if (n < 2) return;
+    const parent = edges.map((_,i)=>i);
+    function find(i){ while(parent[i]!==i){ parent[i]=parent[parent[i]]; i=parent[i]; } return i; }
+    function union(i,j){ const ri=find(i), rj=find(j); if (ri!==rj) parent[ri]=rj; }
+
+    // Grid-bucket by edge midpoint so this stays close to linear instead of
+    // O(n^2) on large networks (same pattern as resolveOverlaps/mergeNearbyNodes).
+    const cell = Math.max(maxGap, 1);
+    const buckets = new Map();
+    const midOf = e => [(e.a.ox+e.b.ox)/2, (e.a.oy+e.b.oy)/2];
+    edges.forEach((e,i)=>{
+      const [mx,my] = midOf(e);
+      const key = Math.floor(mx/cell)+","+Math.floor(my/cell);
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(i);
+    });
+
+    function angleGapDeg(a1, a2){
+      let d = Math.abs(a1-a2)*180/Math.PI % 180;
+      if (d>90) d = 180-d;
+      return d;
+    }
+
+    const linked = [];
+    edges.forEach((e1,i)=>{
+      if (e1.len<=0) return;
+      const [mx,my] = midOf(e1);
+      const bx = Math.floor(mx/cell), by = Math.floor(my/cell);
+      for (let dx=-1; dx<=1; dx++){
+        for (let dy=-1; dy<=1; dy++){
+          const arr = buckets.get((bx+dx)+","+(by+dy));
+          if (!arr) continue;
+          arr.forEach(j=>{
+            if (j<=i) return; // each pair considered once
+            const e2 = edges[j];
+            if (e2.featureIdx===e1.featureIdx) return; // corridors are for DISTINCT routes
+            if (e1.a===e2.a || e1.a===e2.b || e1.b===e2.a || e1.b===e2.b) return; // already share a node
+            if (angleGapDeg(e1.angle, e2.angle) > angleTolDeg) return;
+            const d1 = pointToSegDist(e1.a.ox,e1.a.oy, e2.a.ox,e2.a.oy, e2.b.ox,e2.b.oy);
+            const d2 = pointToSegDist(e1.b.ox,e1.b.oy, e2.a.ox,e2.a.oy, e2.b.ox,e2.b.oy);
+            if ((d1+d2)/2 > maxGap) return;
+            union(i,j);
+            linked.push([i,j]);
+          });
+        }
+      }
+    });
+    if (linked.length===0) return;
+
+    const involved = new Set();
+    linked.forEach(([a,b])=>{ involved.add(a); involved.add(b); });
+    const clusterLen = new Map();   // root -> total edge length
+    const clusterEdges = new Map(); // root -> Set of edge indices
+    involved.forEach(i=>{
+      const r = find(i);
+      clusterLen.set(r, (clusterLen.get(r)||0) + edges[i].len);
+      if (!clusterEdges.has(r)) clusterEdges.set(r, new Set());
+      clusterEdges.get(r).add(i);
+    });
+
+    let nextClusterId = 1;
+    clusterEdges.forEach((idxSet, root)=>{
+      if ((clusterLen.get(root)||0) < minSustainLen) return; // too brief -- discard, don't bundle
+      const routeSet = new Set();
+      idxSet.forEach(i=>routeSet.add(edges[i].featureIdx));
+      if (routeSet.size<2) return;
+      const routes = [...routeSet].sort((a,b)=>a-b);
+      const clusterId = nextClusterId++;
+      idxSet.forEach(i=>{ edges[i]._corridorCluster = {id:clusterId, routes}; });
+    });
+  }
   function detectDuplicateRoutes(feats, lineSequences, nodes, matchProp, tolerance){
     const duplicateOf = new Map(); // fIdx -> keeper fIdx
     let mergedCount = 0;
@@ -1119,9 +1271,16 @@
     const steps = opts.steps, iterations = opts.iterations, minLenFrac = opts.minLenFrac;
     const avgLen = edges.reduce((s,e)=>s+e.len,0)/edges.length || 1;
     const minLen = avgLen*minLenFrac;
+    // Equidistant nodes (opt-in): every edge gets the same fixed target
+    // length (the network's own average real edge length, so the result
+    // stays sensible in scale) instead of a length derived from its real
+    // digitized distance. Angle snapping, junction resolution and overlap
+    // relaxation below are all untouched — only this one input changes,
+    // same pattern as the corridor-bundling opt-ins above.
+    const fixedLen = opts.equidistant ? avgLen : null;
     for (const e of edges){
       e.snapped = steps>0 ? snapAngle(e.angle, steps) : e.angle;
-      e.targetLen = Math.max(e.len, minLen);
+      e.targetLen = fixedLen!==null ? fixedLen : Math.max(e.len, minLen);
     }
     if (steps>0) resolveJunctionAngles(nodes, steps);
     let step=0.6;
@@ -1304,7 +1463,7 @@
       labelFont: "sans",
       labelBufferWidth: 0,
       labelBufferColor: "#0c111d",
-      labelRotate: true
+      labelRotate: "flat"
     };
   }
 
@@ -1453,6 +1612,20 @@
   let selectedSegment = null; // {fIdx, segKey} | null
   let activeLeftSection = null; // 'shape' | 'style' | 'help' | null (left rail/drawer)
   let activeTool = "pan"; // 'pan' | 'select' | 'text' — schematic panel floating toolbar
+
+  // ---------- Split view (line diagrams) ----------
+  // Independent output mode: replaces the schematic panel's octilinear map
+  // with a set of straight, per-route "line diagrams" (like a transit
+  // agency's single-line station listing), grouped by a chosen property.
+  // Doesn't touch runPipeline()/schematize() at all — it works straight off
+  // lineSequences/pointNodes (topology only, no geographic coordinates), so
+  // toggling it on/off never affects the underlying data or the main map.
+  let splitViewOn = false;
+  let splitViewGroupProp = "";
+  let splitViewOrientation = "horizontal"; // 'horizontal' | 'vertical'
+  let splitViewLabelOrient = "flat"; // 'flat' | 'vertical' | 'inclined'
+  let splitViewSelectedGroups = null; // null = show all groups; else a Set of group keys
+  let splitViewPrevZoomSynced = true; // restored when split view turns back off
 
   function segKey(a,b){ return a<b ? a+"_"+b : b+"_"+a; }
   function effectiveSegStyle(style, key){
@@ -1689,7 +1862,13 @@
       }
     });
 
-    schematize(nodes, edges, {steps, iterations, minLenFrac});
+    const bundleRoutesEl = document.getElementById("bundleRoutes");
+    if (bundleRoutesEl && bundleRoutesEl.checked){
+      detectParallelCorridors(edges, diag);
+    }
+    const equidistantEl = document.getElementById("equidistantNodes");
+    const equidistantOn = !!(equidistantEl && equidistantEl.checked);
+    schematize(nodes, edges, {steps, iterations, minLenFrac, equidistant: equidistantOn});
     const avgTargetLen = edges.length ? edges.reduce((s,e)=>s+e.targetLen,0)/edges.length : diag*0.08;
     resolveOverlaps(nodes, edgeSet, avgTargetLen*0.28, 15);
 
@@ -2048,7 +2227,25 @@
     return best;
   }
 
-  // ---------- Rotated label placement ("Rotate labels along line") ----------
+  // ---------- Rotated label placement ("Label orientation") ----------
+  // labelRotate used to be a plain boolean (on = follow the line's angle,
+  // off = flat). It's now one of four explicit modes so a label's angle can
+  // be forced rather than only ever derived from the line it sits on:
+  //  - "follow": original behavior, angle taken from the adjacent edge,
+  //    falling back to flat when there's no edge to follow.
+  //  - "flat": always horizontal, ignoring any line angle (old "off").
+  //  - "vertical": always drawn at a fixed 90°, regardless of line angle.
+  //  - "inclined": always drawn at a fixed diagonal, regardless of line angle.
+  // normalizeLabelOrient() keeps old style presets (exported before this
+  // change, where labelRotate was `true`/`false`) working: true -> "follow",
+  // false -> "flat", anything already-valid passes through unchanged, and
+  // anything unrecognized falls back to "follow" (the prior default).
+  const FIXED_LABEL_ANGLE_DEG = {vertical: 90, inclined: -35};
+  function normalizeLabelOrient(v){
+    if (v===true) return "follow";
+    if (v===false) return "flat";
+    return (v==="follow"||v==="flat"||v==="vertical"||v==="inclined") ? v : "follow";
+  }
   // Flips an angle (radians) into the upright half so rotated text never
   // renders upside down: a rectangle rotated by theta and by theta+180 covers
   // the same pixels, so this is free to do before any geometry is built.
@@ -2169,14 +2366,32 @@
   function computeBundleOffset(edgeSet, aId, bId, fIdx, bundleOn){
     if (!bundleOn || !edgeSet) return 0;
     const edge = edgeSet.get(aId+"_"+bId) || edgeSet.get(bId+"_"+aId);
-    if (!edge || !edge.routeFeatures || edge.routeFeatures.length<2) return 0;
-    const routes = edge._clusterRoutes || edge.routeFeatures.slice().sort((a,b)=>a-b);
-    const lane = routes.indexOf(fIdx);
-    if (lane<0) return 0;
-    const n = routes.length;
-    const maxWidth = Math.max(...routes.map(idx=>(state.styles[idx] ? state.styles[idx].strokeWidth : 2)));
-    const spacing = maxWidth + 2;
-    return (lane - (n-1)/2) * spacing;
+    if (!edge) return 0;
+    if (edge.routeFeatures && edge.routeFeatures.length>=2){
+      const routes = edge._clusterRoutes || edge.routeFeatures.slice().sort((a,b)=>a-b);
+      const lane = routes.indexOf(fIdx);
+      if (lane<0) return 0;
+      const n = routes.length;
+      const maxWidth = Math.max(...routes.map(idx=>(state.styles[idx] ? state.styles[idx].strokeWidth : 2)));
+      const spacing = maxWidth + 2;
+      return (lane - (n-1)/2) * spacing;
+    }
+    // Fallback: sustained-parallelism corridor (detectParallelCorridors), for
+    // routes that run alongside each other without ever sharing a graph node.
+    // Reuses the exact same lane-math as the shared-edge case above, just
+    // keyed off the independently-tagged _corridorCluster instead of
+    // routeFeatures, so the two bundling mechanisms coexist without either
+    // needing to know about the other.
+    if (edge._corridorCluster){
+      const routes = edge._corridorCluster.routes;
+      const lane = routes.indexOf(fIdx);
+      if (lane<0) return 0;
+      const n = routes.length;
+      const maxWidth = Math.max(...routes.map(idx=>(state.styles[idx] ? state.styles[idx].strokeWidth : 2)));
+      const spacing = maxWidth + 2;
+      return (lane - (n-1)/2) * spacing;
+    }
+    return 0;
   }
   function offsetSegment(a, b, amount){
     if (!amount) return [a, b];
@@ -2267,6 +2482,7 @@
           g.appendChild(svgEl("path",{d, fill:fillHex, stroke:"none", "data-fidx":fIdx}));
         }
         const segCount = seq.closed ? n : n-1;
+        const segGeom = []; // per-segment {aId,bId,a,b,offAmt,segStyle} for the fillet pass below
         for (let i=0;i<segCount;i++){
           const aId = seq.nodeIds[i], bId = seq.nodeIds[(i+1)%n];
           const key = segKey(aId,bId);
@@ -2276,6 +2492,41 @@
           if (offAmt) [a,b] = offsetSegment(a,b,offAmt);
           const da = dashArray(segStyle.dash, segStyle.strokeWidth);
           g.appendChild(svgEl("path",{d:`M${a.join(",")} L${b.join(",")}`, fill:"none", stroke:segStyle.color, "stroke-width":segStyle.strokeWidth, "stroke-linejoin":"round", "stroke-linecap":"round", "stroke-opacity":segStyle.opacity, "stroke-dasharray":da, "data-fidx":fIdx, "data-seg":key}));
+          segGeom.push({aId, bId, a, b, offAmt, segStyle});
+        }
+        // Junction fillets: where a sustained-parallelism corridor bundle
+        // (detectParallelCorridors' _corridorCluster -- the independent
+        // offset stage, not the older shared-edge bundler) begins or ends
+        // mid-route, the lateral offset jumps between one segment and the
+        // next, leaving a visible kink/gap at the shared node. A short
+        // quadratic-Bezier "cap", curving through the node's true (unoffset)
+        // screen position, smooths just that join. This is purely an
+        // additional cosmetic path on top of the two straight segment
+        // <path>s already drawn above, so their click/select data-seg
+        // behavior is untouched. v1 scope, per explicit design choice:
+        // corridor forks only (not the pre-existing shared-edge bundle
+        // transitions), and only for open sequences (closed rings' wrap-
+        // around joint is out of scope for now).
+        if (!seq.closed && bundleOn){
+          for (let i=0;i<segGeom.length-1;i++){
+            const segA = segGeom[i], segB = segGeom[i+1];
+            const edge1 = edgeSet.get(segA.aId+"_"+segA.bId) || edgeSet.get(segA.bId+"_"+segA.aId);
+            const edge2 = edgeSet.get(segB.aId+"_"+segB.bId) || edgeSet.get(segB.bId+"_"+segB.aId);
+            const isCorridorFork = (edge1 && edge1._corridorCluster) || (edge2 && edge2._corridorCluster);
+            if (!isCorridorFork) continue;
+            if (Math.abs(segA.offAmt - segB.offAmt) < 0.5) continue; // offsets already line up -- no visible kink to smooth
+            const jointNode = nodes[segA.bId]; // shared node: segA.bId === segB.aId
+            const control = toScreen(t, jointNode.x, jointNode.y);
+            const p0 = segA.b, p1 = segB.a;
+            const capStyle = segB.segStyle;
+            const da = dashArray(capStyle.dash, capStyle.strokeWidth);
+            g.appendChild(svgEl("path",{
+              d:`M${p0.join(",")} Q${control.join(",")} ${p1.join(",")}`,
+              fill:"none", stroke:capStyle.color, "stroke-width":capStyle.strokeWidth,
+              "stroke-linejoin":"round", "stroke-linecap":"round", "stroke-opacity":capStyle.opacity,
+              "stroke-dasharray":da, "data-fidx":fIdx, "data-fillet":"1"
+            }));
+          }
         }
       });
     });
@@ -2369,7 +2620,17 @@
     // gets nudged around markers/labels belonging to other layers too — that
     // cross-layer awareness is what actually fixes overlapping station names
     // in dense networks. See placeLabel() above.
+    //
+    // Placement order is importance-first, not layer/draw order: a label's
+    // "importance" is the degree (edges.length) of the node it's anchored to
+    // — a busy interchange gets first pick of a clean position, and a minor
+    // stop is the one left absorbing residual overlap when space runs out.
+    // Without this, which label "wins" a contested spot was purely an
+    // accident of layer order and pointNodes iteration order. This mirrors
+    // Portolan's rank-based label economy (docs/STOP-LABELS.md) — number of
+    // lines meeting at a point standing in for their route/transfer count.
     const occupied = markerRects.slice();
+    const labelJobs = [];
     order.forEach(fIdx=>{
       const feat = feats[fIdx];
       const style = state.styles[fIdx];
@@ -2377,25 +2638,13 @@
       const rawName = feat.props && (feat.props.name||feat.props.NAME||feat.props.Name||feat.props.title||feat.props.label);
       if (!rawName) return;
       const effStyle = effectiveLabelStyle(style);
-      const textAttrs = labelTextAttrs(effStyle);
 
       if (isPointish(feat.geomType)){
         pointNodes.filter(p=>p.featureIdx===fIdx).forEach(({node})=>{
-          const [px,py]=toScreen(t,node.x,node.y);
-          let placed, rotateDeg=null;
-          if (effStyle.labelRotate && node.edges && node.edges.length>0){
-            const edge = node.edges[0];
-            const other = edge.a===node ? edge.b : edge.a;
-            rotateDeg = uprightAngleDeg(screenAngleBetweenNodes(t, node, other));
-            placed = placeRotatedLabel(px, py, effectiveNodeRadius(style), rawName, effStyle, occupied, rotateDeg*Math.PI/180);
-          } else {
-            placed = placeLabel(px, py, effectiveNodeRadius(style), rawName, effStyle, occupied);
-          }
-          const attrs = Object.assign({x:placed.x,y:placed.y,"text-anchor":placed.anchor,"data-fidx":fIdx,"data-label":"1"}, textAttrs);
-          if (rotateDeg!==null) attrs.transform = `rotate(${rotateDeg.toFixed(2)},${placed.x},${placed.y})`;
-          const txt = svgEl("text", attrs);
-          txt.textContent = rawName;
-          g.appendChild(txt);
+          labelJobs.push({
+            kind:"point", fIdx, style, effStyle, rawName, node,
+            importance: (node.edges ? node.edges.length : 0)
+          });
         });
       } else {
         const seqs = lineSequences.filter(s=>s.featureIdx===fIdx);
@@ -2415,20 +2664,58 @@
               segBId = seq.nodeIds[midIdx+1]!==undefined ? seq.nodeIds[midIdx+1] : seq.nodeIds[midIdx-1];
             }
           }
-          const [px,py] = toScreen(t, lx, ly);
-          let placed, rotateDeg=null;
-          if (effStyle.labelRotate && segAId!=null && segBId!=null && segAId!==segBId){
-            rotateDeg = uprightAngleDeg(screenAngleBetweenNodes(t, nodes[segAId], nodes[segBId]));
-            placed = placeRotatedLabel(px, py, 3, rawName, effStyle, occupied, rotateDeg*Math.PI/180);
-          } else {
-            placed = placeLabel(px, py, 3, rawName, effStyle, occupied);
-          }
-          const attrs = Object.assign({x:placed.x,y:placed.y,"text-anchor":placed.anchor,"data-fidx":fIdx,"data-label":"1"}, textAttrs);
-          if (rotateDeg!==null) attrs.transform = `rotate(${rotateDeg.toFixed(2)},${placed.x},${placed.y})`;
-          const txt = svgEl("text", attrs);
-          txt.textContent = rawName;
-          g.appendChild(txt);
+          const anchorId = segAId!=null ? segAId : (seq.nodeIds[0]!=null ? seq.nodeIds[0] : null);
+          const anchorNode = anchorId!=null ? nodes[anchorId] : null;
+          labelJobs.push({
+            kind:"line", fIdx, style, effStyle, rawName, lx, ly, segAId, segBId,
+            importance: (anchorNode && anchorNode.edges) ? anchorNode.edges.length : 0
+          });
         });
+      }
+    });
+    labelJobs.sort((a,b)=> b.importance - a.importance);
+    labelJobs.forEach(job=>{
+      const { fIdx, style, effStyle, rawName } = job;
+      const textAttrs = labelTextAttrs(effStyle);
+      const orient = normalizeLabelOrient(effStyle.labelRotate);
+      if (job.kind==="point"){
+        const { node } = job;
+        const [px,py]=toScreen(t,node.x,node.y);
+        let placed, rotateDeg=null;
+        if (orient==="follow" && node.edges && node.edges.length>0){
+          const edge = node.edges[0];
+          const other = edge.a===node ? edge.b : edge.a;
+          rotateDeg = uprightAngleDeg(screenAngleBetweenNodes(t, node, other));
+          placed = placeRotatedLabel(px, py, effectiveNodeRadius(style), rawName, effStyle, occupied, rotateDeg*Math.PI/180);
+        } else if (orient==="vertical" || orient==="inclined"){
+          rotateDeg = FIXED_LABEL_ANGLE_DEG[orient];
+          placed = placeRotatedLabel(px, py, effectiveNodeRadius(style), rawName, effStyle, occupied, rotateDeg*Math.PI/180);
+        } else {
+          placed = placeLabel(px, py, effectiveNodeRadius(style), rawName, effStyle, occupied);
+        }
+        const attrs = Object.assign({x:placed.x,y:placed.y,"text-anchor":placed.anchor,"data-fidx":fIdx,"data-label":"1"}, textAttrs);
+        if (rotateDeg!==null) attrs.transform = `rotate(${rotateDeg.toFixed(2)},${placed.x},${placed.y})`;
+        const txt = svgEl("text", attrs);
+        txt.textContent = rawName;
+        g.appendChild(txt);
+      } else {
+        const { lx, ly, segAId, segBId } = job;
+        const [px,py] = toScreen(t, lx, ly);
+        let placed, rotateDeg=null;
+        if (orient==="follow" && segAId!=null && segBId!=null && segAId!==segBId){
+          rotateDeg = uprightAngleDeg(screenAngleBetweenNodes(t, nodes[segAId], nodes[segBId]));
+          placed = placeRotatedLabel(px, py, 3, rawName, effStyle, occupied, rotateDeg*Math.PI/180);
+        } else if (orient==="vertical" || orient==="inclined"){
+          rotateDeg = FIXED_LABEL_ANGLE_DEG[orient];
+          placed = placeRotatedLabel(px, py, 3, rawName, effStyle, occupied, rotateDeg*Math.PI/180);
+        } else {
+          placed = placeLabel(px, py, 3, rawName, effStyle, occupied);
+        }
+        const attrs = Object.assign({x:placed.x,y:placed.y,"text-anchor":placed.anchor,"data-fidx":fIdx,"data-label":"1"}, textAttrs);
+        if (rotateDeg!==null) attrs.transform = `rotate(${rotateDeg.toFixed(2)},${placed.x},${placed.y})`;
+        const txt = svgEl("text", attrs);
+        txt.textContent = rawName;
+        g.appendChild(txt);
       }
     });
 
@@ -2447,11 +2734,295 @@
   function render(origDraw, feats, nodes, lineSequences, pointNodes, counts, edgeSet){
     const W=900, H=460, pad=34;
     renderOriginal(origDraw, feats, W,H,pad);
-    const svg = renderSchematic(nodes, lineSequences, pointNodes, feats, W,H,pad, edgeSet);
+    const svg = splitViewOn
+      ? renderSplitView(feats, lineSequences, pointNodes)
+      : renderSchematic(nodes, lineSequences, pointNodes, feats, W,H,pad, edgeSet);
     window.__lastSchematicSvg = svg;
     const statsText = `${feats.filter(f=>f.visible).length}/${feats.length} layers · ${counts.nodeCount} nodes · ${counts.edgeCount} edges`;
     document.getElementById("statsLine").textContent = "— " + statsText;
-    setSvgA11yText(svg, `Schematic map: ${statsText}.`);
+    setSvgA11yText(svg, splitViewOn ? `Line diagram view: ${statsText}.` : `Schematic map: ${statsText}.`);
+  }
+
+  // ---------- Split view (line diagrams) ----------
+  // A station's display name, the same property fallback order used by the
+  // main schematic renderer's label logic, kept independent here so this
+  // view never depends on renderSchematic()'s internals.
+  function splitFeatureLabelText(feat){
+    return feat.props && (feat.props.name||feat.props.NAME||feat.props.Name||feat.props.title||feat.props.label) || null;
+  }
+
+  // Axis-aligned bounding box of a label rotated by angleDeg (0/90/-35),
+  // used both to size the gap between successive station ticks along a bar
+  // and the thickness of each route's own band — so labels always have
+  // enough room regardless of orientation or how long station names are.
+  function splitLabelFootprint(text, style, angleDeg){
+    const w = text ? measureTextWidth(text, style) : 0;
+    const h = style.labelSize*1.15;
+    const rad = angleDeg*Math.PI/180;
+    const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+    return { w: w*cos + h*sin, h: w*sin + h*cos };
+  }
+
+  // Populates the "Group by" dropdown from whatever properties the loaded
+  // line features actually have (mirrors populateDupRouteProps' pattern).
+  function populateSplitGroupProp(feats){
+    const sel = document.getElementById("splitGroupProp");
+    if (!sel) return;
+    const keys = new Set();
+    feats.forEach(f=>{
+      if (!isLineish(f.geomType) || !f.props) return;
+      Object.keys(f.props).forEach(k=>keys.add(k));
+    });
+    const prevValue = sel.value;
+    sel.innerHTML = "";
+    if (keys.size===0){
+      sel.innerHTML = `<option value="">No properties found</option>`;
+      sel.disabled = true;
+      splitViewGroupProp = "";
+      return;
+    }
+    sel.disabled = false;
+    const sorted = [...keys].sort((a,b)=>a.localeCompare(b));
+    sorted.forEach(k=>{ const opt=document.createElement("option"); opt.value=k; opt.textContent=k; sel.appendChild(opt); });
+    const preferred = sorted.includes(prevValue) ? prevValue
+      : sorted.includes("route") ? "route"
+      : sorted.includes("ref") ? "ref"
+      : sorted.includes("name") ? "name" : sorted[0];
+    sel.value = preferred;
+    splitViewGroupProp = preferred;
+  }
+
+  // Builds the grouped line-diagram data model from topology alone (no
+  // geographic coordinates involved): for each visible line feature, picks
+  // its longest lineSequence as the "backbone" for station order, walks it
+  // collecting any node that a Point feature is snapped onto (a named
+  // station), and falls back to every vertex as an unlabeled tick if the
+  // feature has no matched station points at all (pure-geometry data with
+  // no separate stop features). Routes are grouped by the chosen property's
+  // value; a feature missing that property lands in one shared "Ungrouped"
+  // bucket rather than being dropped. Returns groups sorted alphabetically
+  // by key with "Ungrouped" always last, and each group's own sub-routes
+  // (more than one only when several distinct route geometries share the
+  // same attribute value, e.g. inbound/outbound) sorted by feature index.
+  function computeSplitGroups(feats, lineSequences, pointNodes, groupProp){
+    const stationNameByNodeId = new Map();
+    pointNodes.forEach(pn=>{
+      const feat = feats[pn.featureIdx];
+      if (!feat || !feat.visible) return;
+      const nm = splitFeatureLabelText(feat);
+      if (nm) stationNameByNodeId.set(pn.node.id, nm);
+    });
+
+    const byGroup = new Map();
+    feats.forEach(feat=>{
+      if (!feat.visible || !isLineish(feat.geomType)) return;
+      const seqs = lineSequences.filter(s=>s.featureIdx===feat.idx);
+      if (seqs.length===0) return;
+      const backbone = seqs.reduce((best,s)=> s.nodeIds.length>best.nodeIds.length ? s : best, seqs[0]);
+      if (backbone.nodeIds.length===0) return;
+
+      const named = [];
+      backbone.nodeIds.forEach(id=>{
+        const nm = stationNameByNodeId.get(id);
+        if (nm && named[named.length-1]!==nm) named.push(nm);
+      });
+      const stations = named.length>0 ? named.map(nm=>({name:nm})) : backbone.nodeIds.map(()=>({name:null}));
+
+      const rawVal = groupProp && feat.props ? feat.props[groupProp] : null;
+      const key = (rawVal!=null && String(rawVal).trim()!=="") ? String(rawVal) : "Ungrouped";
+      if (!byGroup.has(key)) byGroup.set(key, []);
+      byGroup.get(key).push({
+        fIdx: feat.idx,
+        name: feat.name,
+        color: (state.styles[feat.idx] && state.styles[feat.idx].color) || feat.color,
+        strokeWidth: (state.styles[feat.idx] && state.styles[feat.idx].strokeWidth) || 2,
+        stations
+      });
+    });
+
+    const keys = [...byGroup.keys()].sort((a,b)=>{
+      if (a==="Ungrouped") return 1;
+      if (b==="Ungrouped") return -1;
+      return a.localeCompare(b);
+    });
+    // One line per group, start to end -- when several route features share
+    // a group's value (most often the same line exported once per direction,
+    // inbound/outbound), keep only the single most detailed one (most named
+    // stations, ties broken by lower feature index) rather than stacking
+    // every geometry as its own sub-row. Same "keep the more detailed one,
+    // discard the rest" convention the app's own duplicate-route merge
+    // feature already uses.
+    const groups = keys.map(key=>{
+      const candidates = byGroup.get(key).sort((a,b)=>a.fIdx-b.fIdx);
+      const best = candidates.reduce((b,c)=> c.stations.length>b.stations.length ? c : b, candidates[0]);
+      return { key, subRoutes: [best] };
+    });
+    return { groups, allKeys: keys };
+  }
+
+  function renderSplitView(feats, lineSequences, pointNodes){
+    const groupProp = splitViewGroupProp;
+    const { groups: allGroups, allKeys } = computeSplitGroups(feats, lineSequences, pointNodes, groupProp);
+    syncSplitLinesButton(allKeys);
+    const groups = splitViewSelectedGroups===null ? allGroups : allGroups.filter(g=>splitViewSelectedGroups.has(g.key));
+
+    const labelStyle = state.globalLabelStyle;
+    const angleDeg = splitViewLabelOrient==="flat" ? 0 : FIXED_LABEL_ANGLE_DEG[splitViewLabelOrient];
+    const pad = 28, tickLen = 7, groupLabelH = labelStyle.labelSize + 10, rowGap = 12, groupGap = 22;
+
+    if (groups.length===0 || groups.every(g=>g.subRoutes.length===0)){
+      const svg = makeSvgShell(900, 300);
+      svg.appendChild(svgEl("rect",{x:0,y:0,width:900,height:300,fill:state.background}));
+      const msg = svgEl("text",{x:450,y:150,"text-anchor":"middle","font-size":13,fill:labelStyle.labelColor});
+      msg.textContent = allKeys.length===0 ? "No line features to show as a line diagram." : "No lines selected — choose at least one in the Lines filter.";
+      svg.appendChild(msg);
+      mount("schemHolder", svg);
+      return svg;
+    }
+
+    // Longest label across everything currently shown decides spacing, once,
+    // for the whole diagram — simpler and more predictable than a different
+    // gap per row, at the cost of being slightly more generous than strictly
+    // necessary for rows with short names.
+    let maxFoot = {w:0, h:0};
+    groups.forEach(g=>g.subRoutes.forEach(r=>r.stations.forEach(st=>{
+      const fp = splitLabelFootprint(st.name, labelStyle, angleDeg);
+      if (fp.w>maxFoot.w) maxFoot.w = fp.w;
+      if (fp.h>maxFoot.h) maxFoot.h = fp.h;
+    })));
+    const horizontal = splitViewOrientation!=="vertical";
+    const gapAlongBar = Math.max(40, (horizontal?maxFoot.w:maxFoot.h) + 14);
+    const bandThickness = Math.max(26, (horizontal?maxFoot.h:maxFoot.w) + tickLen + 10);
+
+    const maxStations = Math.max(1, ...groups.flatMap(g=>g.subRoutes.map(r=>r.stations.length)));
+    const barLenFor = n => Math.max(1,n-1)*gapAlongBar;
+
+    // Text placement is identical regardless of bar orientation -- only the
+    // anchor point differs (below the tick for horizontal bars, right of the
+    // tick for vertical ones) -- since angleDeg is always measured from true
+    // horizontal in screen space either way.
+    function labelAttrsFor(ax, ay){
+      if (angleDeg===0) return { x:ax, y:ay, "text-anchor": horizontal?"middle":"start" };
+      const anchor = angleDeg===90 ? "start" : "end";
+      return { x:ax, y:ay, "text-anchor":anchor, transform:`rotate(${angleDeg},${ax},${ay})` };
+    }
+
+    let contentW, contentH;
+    if (horizontal){
+      contentW = pad*2 + barLenFor(maxStations);
+      contentH = pad*2 + groups.reduce((s,g)=> s + groupLabelH + g.subRoutes.length*(bandThickness+rowGap) + groupGap, 0);
+    } else {
+      contentH = pad*2 + groupLabelH + barLenFor(maxStations);
+      contentW = pad*2 + groups.reduce((s,g)=> s + g.subRoutes.length*(bandThickness), groupGap*groups.length);
+    }
+    contentW = Math.max(contentW, 300);
+    contentH = Math.max(contentH, 200);
+
+    const svg = makeSvgShell(contentW, contentH);
+    svg.appendChild(svgEl("rect",{x:0,y:0,width:contentW,height:contentH,fill:state.background}));
+    const g = svgEl("g", {class:"zoomG"});
+    svg.appendChild(g);
+
+    const textAttrsBase = labelTextAttrs(labelStyle);
+    let cursor = pad;
+    groups.forEach(grp=>{
+      if (horizontal){
+        const groupLabel = svgEl("text", Object.assign({x:pad, y:cursor+groupLabelH-6, "font-weight":"bold"}, textAttrsBase));
+        groupLabel.textContent = grp.key;
+        g.appendChild(groupLabel);
+        cursor += groupLabelH;
+        grp.subRoutes.forEach(route=>{
+          const barY = cursor + bandThickness/2;
+          const barLen = barLenFor(route.stations.length);
+          g.appendChild(svgEl("path",{d:`M${pad},${barY} L${pad+barLen},${barY}`, stroke:route.color, "stroke-width":Math.min(route.strokeWidth,4), fill:"none", "stroke-linecap":"round"}));
+          route.stations.forEach((st,i)=>{
+            const tx = pad + i*gapAlongBar;
+            g.appendChild(svgEl("path",{d:`M${tx},${barY-tickLen/2} L${tx},${barY+tickLen/2}`, stroke:route.color, "stroke-width":2}));
+            if (st.name){
+              const ay = barY + tickLen/2 + 5;
+              const attrs = Object.assign({}, textAttrsBase, labelAttrsFor(tx, ay), {dy:"0.8em"});
+              const txt = svgEl("text", attrs);
+              txt.textContent = st.name;
+              g.appendChild(txt);
+            }
+          });
+          cursor += bandThickness + rowGap;
+        });
+        cursor += groupGap - rowGap;
+      } else {
+        const colW = grp.subRoutes.length*bandThickness;
+        const groupLabel = svgEl("text", Object.assign({x:cursor+colW/2, y:pad+groupLabelH-6, "font-weight":"bold","text-anchor":"middle"}, textAttrsBase));
+        groupLabel.textContent = grp.key;
+        g.appendChild(groupLabel);
+        grp.subRoutes.forEach((route,ri)=>{
+          const barX = cursor + bandThickness*ri + bandThickness/2;
+          const barTop = pad + groupLabelH;
+          const barLen = barLenFor(route.stations.length);
+          g.appendChild(svgEl("path",{d:`M${barX},${barTop} L${barX},${barTop+barLen}`, stroke:route.color, "stroke-width":Math.min(route.strokeWidth,4), fill:"none", "stroke-linecap":"round"}));
+          route.stations.forEach((st,i)=>{
+            const ty = barTop + i*gapAlongBar;
+            g.appendChild(svgEl("path",{d:`M${barX-tickLen/2},${ty} L${barX+tickLen/2},${ty}`, stroke:route.color, "stroke-width":2}));
+            if (st.name){
+              const ax = barX + tickLen/2 + 5;
+              const attrs = Object.assign({}, textAttrsBase, labelAttrsFor(ax, ty), {dy:"0.32em"});
+              const txt = svgEl("text", attrs);
+              txt.textContent = st.name;
+              g.appendChild(txt);
+            }
+          });
+        });
+        cursor += colW + groupGap;
+      }
+    });
+
+    mount("schemHolder", svg);
+    applyZoom(svg, "schem");
+    wireZoomInteractions(svg, "schem");
+    return svg;
+  }
+
+  // Keeps the Lines dropdown-style button's value text current ("All", one
+  // line's own name, or "Multiple"), and its checklist popover contents in
+  // sync if it happens to be open (e.g. the grouping attribute changed while
+  // the user had it open).
+  function syncSplitLinesButton(allKeys){
+    const btn = document.getElementById("splitLinesBtn");
+    if (!btn) return;
+    const valEl = btn.querySelector(".selectLikeVal") || btn;
+    const total = allKeys.length;
+    const selected = splitViewSelectedGroups===null ? allKeys : [...splitViewSelectedGroups].filter(k=>allKeys.includes(k));
+    let label;
+    if (splitViewSelectedGroups===null || selected.length===total) label = "All";
+    else if (selected.length===0) label = "None";
+    else if (selected.length===1) label = selected[0];
+    else label = "Multiple";
+    valEl.textContent = label;
+    btn._allKeys = allKeys;
+    if (openPopoverAnchorEl === btn) renderSplitLinesPopoverContent(openPopoverEl, allKeys);
+  }
+  function renderSplitLinesPopoverContent(pop, allKeys){
+    const selected = splitViewSelectedGroups===null ? new Set(allKeys) : splitViewSelectedGroups;
+    pop.innerHTML = `<div class="diagTitle">Lines to show</div>
+      <div class="chk-field" style="margin:4px 0;"><input type="checkbox" id="splitLineAll" ${splitViewSelectedGroups===null?"checked":""}><label for="splitLineAll">All</label></div>
+      <div class="splitLineList">` +
+      allKeys.map((k,i)=>`<div class="chk-field" style="margin:2px 0;"><input type="checkbox" class="splitLineOpt" data-k="${i}" ${selected.has(k)?"checked":""}><label>${k}</label></div>`).join("") +
+      `</div>`;
+    pop._allKeys = allKeys;
+    pop.querySelector("#splitLineAll").addEventListener("change", e=>{
+      splitViewSelectedGroups = e.target.checked ? null : new Set();
+      renderSplitLinesPopoverContent(pop, allKeys);
+      runPipeline();
+    });
+    pop.querySelectorAll(".splitLineOpt").forEach(cb=>{
+      cb.addEventListener("change", e=>{
+        const k = allKeys[parseInt(e.target.getAttribute("data-k"),10)];
+        const cur = splitViewSelectedGroups===null ? new Set(allKeys) : new Set(splitViewSelectedGroups);
+        if (e.target.checked) cur.add(k); else cur.delete(k);
+        splitViewSelectedGroups = cur.size===allKeys.length ? null : cur;
+        renderSplitLinesPopoverContent(pop, allKeys);
+        runPipeline();
+      });
+    });
   }
 
   // ---------- Selection (click-to-select on canvas) ----------
@@ -2732,7 +3303,14 @@
         </div>
         <div class="inline-field"><label>Buffer width</label><input type="range" min="0" max="4" step="0.5" value="${dispStyle.labelBufferWidth}" class="fBufferWidth"></div>
         <div class="inline-field"><label>Buffer color</label><input type="color" class="fBufferColor" value="${dispStyle.labelBufferColor}"></div>
-        <div class="chk-field"><input type="checkbox" class="fLabelRotate" ${dispStyle.labelRotate?"checked":""}><label>Rotate labels along line</label></div>
+        <div class="inline-field"><label>Label orientation</label>
+          <select class="fLabelRotate">
+            <option value="follow" ${normalizeLabelOrient(dispStyle.labelRotate)==="follow"?"selected":""}>Follow line angle</option>
+            <option value="flat" ${normalizeLabelOrient(dispStyle.labelRotate)==="flat"?"selected":""}>Horizontal</option>
+            <option value="vertical" ${normalizeLabelOrient(dispStyle.labelRotate)==="vertical"?"selected":""}>Vertical</option>
+            <option value="inclined" ${normalizeLabelOrient(dispStyle.labelRotate)==="inclined"?"selected":""}>Inclined</option>
+          </select>
+        </div>
       </div>
       <div class="hint">Buffer draws a halo/outline behind the text (like QGIS label buffers) &mdash; useful for readability over busy backgrounds.</div>
       <div class="hint">Fonts have full Unicode/Indic support (Malayalam via <a href="https://smc.org.in/" target="_blank" rel="noopener" style="color:var(--accent);">SMC</a>). See the About panel for font credits.</div>`;
@@ -2765,7 +3343,7 @@
     labelGrp.querySelector(".fBufferWidth").addEventListener("input", e=>{ style.labelBufferWidth = parseFloat(e.target.value); runPipeline(); });
     labelGrp.querySelector(".fBufferColor").addEventListener("input", e=>{ style.labelBufferColor = e.target.value; runPipeline(); });
     enhanceColorInput(labelGrp.querySelector(".fBufferColor"));
-    labelGrp.querySelector(".fLabelRotate").addEventListener("change", e=>{ style.labelRotate = e.target.checked; runPipeline(); });
+    labelGrp.querySelector(".fLabelRotate").addEventListener("change", e=>{ style.labelRotate = e.target.value; runPipeline(); });
     body.appendChild(labelGrp);
 
     return body;
@@ -2799,6 +3377,8 @@
       if (typeof syncGlobalLabelUI === "function") syncGlobalLabelUI();
       if (typeof syncGlobalNodeUI === "function") syncGlobalNodeUI();
       if (typeof populateDupRouteProps === "function") populateDupRouteProps(feats);
+      if (typeof populateSplitGroupProp === "function") populateSplitGroupProp(feats);
+      splitViewSelectedGroups = null;
       expandedLayer = null;
       selectedLayer = null;
       selectedSegment = null;
@@ -2894,6 +3474,7 @@
     debouncedRun();
   });
   document.getElementById("bundleRoutes").addEventListener("change", ()=>{ runPipeline(); });
+  document.getElementById("equidistantNodes").addEventListener("change", ()=>{ runPipeline(); });
   document.getElementById("bundleJunctions").addEventListener("change", ()=>{ runPipeline(); });
   document.getElementById("gMatchLineColor").addEventListener("change", ()=>{ runPipeline(); });
   document.getElementById("styleMode").addEventListener("change", ()=>{ resetZoom("schem"); debouncedRun(); });
@@ -3167,6 +3748,54 @@
   });
   updateSyncBtn();
 
+  // ---------- Wiring: Split view (line diagrams) ----------
+  // Split view has no geographic coordinates at all, so "sync zoom" between
+  // panels (which assumes both panels share the same projected extent)
+  // wouldn't mean anything while it's on — parked and restored around it,
+  // same idea as the app's other mode-scoped state swaps.
+  const mapViewModeEl = document.getElementById("mapViewMode");
+  const splitViewBarEl = document.getElementById("splitViewBar");
+  mapViewModeEl.addEventListener("change", ()=>{
+    splitViewOn = mapViewModeEl.value==="split";
+    splitViewBarEl.style.display = splitViewOn ? "flex" : "none";
+    if (splitViewOn){
+      splitViewPrevZoomSynced = zoomSynced;
+      zoomSynced = false;
+      updateSyncBtn();
+      syncZoomBtn.disabled = true;
+    } else {
+      zoomSynced = splitViewPrevZoomSynced;
+      updateSyncBtn();
+      syncZoomBtn.disabled = false;
+    }
+    resetZoom("schem");
+    if (state.rawFeatures) runPipeline();
+  });
+  document.getElementById("splitGroupProp").addEventListener("change", e=>{
+    splitViewGroupProp = e.target.value;
+    splitViewSelectedGroups = null;
+    resetZoom("schem");
+    runPipeline();
+  });
+  document.getElementById("splitOrientation").addEventListener("change", e=>{
+    splitViewOrientation = e.target.value;
+    resetZoom("schem");
+    runPipeline();
+  });
+  document.getElementById("splitLabelOrient").addEventListener("change", e=>{
+    splitViewLabelOrient = e.target.value;
+    resetZoom("schem");
+    runPipeline();
+  });
+  const splitLinesBtnEl = document.getElementById("splitLinesBtn");
+  splitLinesBtnEl.addEventListener("click", ()=>{
+    if (openPopoverAnchorEl === splitLinesBtnEl) { closeAnyPopover(); return; }
+    openAnchoredPopover(splitLinesBtnEl, (pop)=>{
+      pop.classList.add("diagPopover");
+      renderSplitLinesPopoverContent(pop, splitLinesBtnEl._allKeys || []);
+    }, {});
+  });
+
   document.getElementById("resetViewBtn").addEventListener("click", ()=>{
     resetZoom("both");
     applyZoomBoth();
@@ -3298,7 +3927,7 @@
     gBufferWidth.value = gs.labelBufferWidth;
     gBufferColor.value = gs.labelBufferColor;
     refreshColorSwatch(gBufferColor);
-    gLabelRotate.checked = gs.labelRotate;
+    gLabelRotate.value = normalizeLabelOrient(gs.labelRotate);
   }
   gLabelSize.addEventListener("input", e=>{ state.globalLabelStyle.labelSize = parseFloat(e.target.value); runPipeline(); });
   gLabelColor.addEventListener("input", e=>{ state.globalLabelStyle.labelColor = e.target.value; runPipeline(); });
@@ -3310,7 +3939,7 @@
   gBufferWidth.addEventListener("input", e=>{ state.globalLabelStyle.labelBufferWidth = parseFloat(e.target.value); runPipeline(); });
   gBufferColor.addEventListener("input", e=>{ state.globalLabelStyle.labelBufferColor = e.target.value; runPipeline(); });
   enhanceColorInput(gBufferColor);
-  gLabelRotate.addEventListener("change", e=>{ state.globalLabelStyle.labelRotate = e.target.checked; runPipeline(); });
+  gLabelRotate.addEventListener("change", e=>{ state.globalLabelStyle.labelRotate = e.target.value; runPipeline(); });
 
   // ---------- Wiring: central Node style ----------
   // Applies to every layer with customNode===false (the default). Layers
