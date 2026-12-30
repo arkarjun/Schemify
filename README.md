@@ -6,7 +6,7 @@ Schemify turns real-world GeoJSON data into clean, schematic maps — the kind o
 straight-line, angle-snapped look you see on subway and transit maps — directly in your browser.
 No server, no build step, no install: it's a single HTML file.
 
-🔗 **Live demo:** https://arkarjun.github.io/Schemify/
+🔗 **Live demo:** https://arkarjun.github.io/Schemify/ (also at https://labs.geominds.in/schemify)
 📦 **Source:** https://github.com/arkarjun/Schemify
 📖 **Tutorial:** [TUTORIAL.md](./TUTORIAL.md) — a full walkthrough of every feature, also linked from
 the in-app header, footer, and Help section.
@@ -347,6 +347,8 @@ information plus data attribution.
 Label fonts — Sans-serif, Serif, Script, and Display — are Manjari, Rachana, Chilanka, and
 Keraleeyam by [Swathanthra Malayalam Computing (SMC)](https://smc.org.in/); Monospace is
 [JetBrains Mono](https://www.jetbrains.com/lp/mono/) by JetBrains. All are SIL Open Font License.
+
+Built with [Claude](https://claude.com).
 
 ## License
 
